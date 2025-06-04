@@ -1,4 +1,4 @@
-// 'use server';
+'use server';
 
 /**
  * @fileOverview An AI Security Advisor tool that analyzes the output of a cybersecurity tool and recommends next steps using chain-of-thought reasoning.
@@ -7,8 +7,6 @@
  * - AiSecurityAdvisorInput - The input type for the aiSecurityAdvisor function.
  * - AiSecurityAdvisorOutput - The return type for the aiSecurityAdvisor function.
  */
-
-'use server';
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
