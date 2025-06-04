@@ -70,7 +70,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_3',
     name: 'SHA-256 Hash Generator',
-    description: 'Generates a SHA-256 hash of the input text.',
+    description: 'Generates a SHA-256 hash of the input text using Web Crypto API.',
     parameters: [
       { name: 'text', label: 'Text to Hash', type: 'text', required: true, description: 'The input text to hash.', placeholder: 'Enter text...' }
     ],
@@ -78,7 +78,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_4',
     name: 'Password Strength Checker',
-    description: 'Evaluates the strength of a password.',
+    description: 'Evaluates the strength of a password based on common criteria (client-side heuristic).',
     parameters: [
       { name: 'password', label: 'Password', type: 'string', required: true, description: 'The password to check.', placeholder: 'Enter password...' }
     ],
@@ -86,7 +86,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_5',
     name: 'File Integrity Verifier',
-    description: 'Verifies content integrity by comparing its SHA-256 hash with a known hash.',
+    description: 'Verifies content integrity by comparing its SHA-256 hash (calculated client-side) with a known hash.',
     parameters: [
       { name: 'file_content', label: 'Content to Verify', type: 'text', required: true, description: 'Paste the content here to calculate its hash.', placeholder: 'Paste file content or any text...' },
       { name: 'known_hash', label: 'Known SHA-256 Hash', type: 'target_hash', required: true, description: 'Expected SHA-256 hash.', placeholder: 'e.g., a1b2c3...' }
@@ -95,7 +95,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_6',
     name: 'XOR Cipher',
-    description: 'Encrypts or decrypts text using an XOR cipher with the specified key.',
+    description: 'Encrypts or decrypts text using an XOR cipher with the specified key (0-255).',
     parameters: [
       { name: 'text', label: 'Text', type: 'text', required: true, placeholder: 'Enter text...' },
       { name: 'key', label: 'XOR Key (integer 0-255)', type: 'number', required: true, placeholder: 'e.g., 42', validation: { min: 0, max: 255 } },
@@ -105,7 +105,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_7',
     name: 'Substitution Cipher',
-    description: 'Encrypts text using a substitution cipher with a custom or random mapping.',
+    description: 'Encrypts text using a substitution cipher with a custom or random mapping (client-side).',
     parameters: [
         { name: 'text', label: 'Text', type: 'text', required: true, placeholder: 'Enter text to encrypt' },
         { name: 'custom_map_enabled', label: 'Use Custom Substitution Map?', type: 'boolean', defaultValue: false },
@@ -115,10 +115,10 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_8',
     name: 'Hash Password (hashlib)',
-    description: 'Hashes a password using the specified algorithm (SHA-256/SHA-512). Simulation uses SHA-256 via Web Crypto API.',
+    description: 'Hashes a password using SHA-256 or SHA-512 via the Web Crypto API.',
     parameters: [
         { name: 'password', label: 'Password to Hash', type: 'string', required: true, placeholder: 'Enter password' },
-        { name: 'algorithm', label: 'Algorithm', type: 'choice', options: [{value: 'sha256', label: 'SHA-256'}, {value: 'sha512', label: 'SHA-512 (simulated as SHA-256)'}], defaultValue: 'sha256', required: true }
+        { name: 'algorithm', label: 'Algorithm', type: 'choice', options: [{value: 'sha256', label: 'SHA-256'}, {value: 'sha512', label: 'SHA-512'}], defaultValue: 'sha256', required: true }
     ],
   },
   {
@@ -133,7 +133,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_10',
     name: 'Random Password Generator',
-    description: 'Generates a random password of the specified length.',
+    description: 'Generates a random password of the specified length with character type options (client-side).',
     parameters: [
         { name: 'length', label: 'Password Length', type: 'number', defaultValue: 16, placeholder: 'e.g., 16', validation: {min: 4, max: 128}},
         { name: 'include_uppercase', label: 'Include Uppercase Letters?', type: 'boolean', defaultValue: true },
@@ -245,7 +245,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_23',
     name: 'XSS Sanitizer',
-    description: 'Sanitizes input to prevent XSS attacks by escaping HTML characters.',
+    description: 'Sanitizes input to prevent XSS attacks by escaping HTML characters (client-side).',
     parameters: [
       { name: 'input_str', label: 'String to Sanitize', type: 'text', required: true, placeholder: '<script>alert("xss")</script>' }
     ],

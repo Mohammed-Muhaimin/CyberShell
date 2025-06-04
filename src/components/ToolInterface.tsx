@@ -117,8 +117,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
       selectedTool.parameters.forEach(param => {
          if (param.type === 'boolean') {
             defaultValues[param.name] = param.defaultValue ?? false;
-         } else if ((param.type === 'number' || param.type === 'string' || param.type === 'text' || param.type === 'url' || param.type === 'ip_address' || param.type === 'domain' || param.type === 'subnet' || param.type === 'target_hash') && param.defaultValue === undefined) {
-             defaultValues[param.name] = '';
+         } else if ((param.type === 'number' || param.type === 'string' || param.type === 'text' || param.type === 'url' || param.type === 'ip_address' || param.type === 'domain' || param.type === 'subnet' || param.type === 'target_hash') ) {
+             defaultValues[param.name] = param.defaultValue ?? ''; // Ensure numbers also default to '' for controlled input
          } else if (param.type === 'list_string' || param.type === 'list_number') {
             defaultValues[param.name] = Array.isArray(param.defaultValue) ? param.defaultValue.join(', ') : (param.defaultValue ?? '');
          }
@@ -230,7 +230,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[SIMULATION] SHA-256 Hashing not performed due to missing text.\n`;
         }
-    } else if (selectedTool.id === 'tool_4') { // Password Strength Checker (Simplified)
+    } else if (selectedTool.id === 'tool_4') { // Password Strength Checker
         const password = data.password as string || '';
         specificToolGeneratedOutput += `Password to Check: "${'*'.repeat(password.length)}"\n\n`;
         if (password) {
@@ -383,6 +383,27 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else if (!mapSuccessfullyCreated) {
              specificToolGeneratedOutput += `[ERROR] Substitution cipher not performed due to map creation failure.\n`;
         }
+    } else if (selectedTool.id === 'tool_8') { // Hash Password (hashlib)
+        const password = data.password as string || '';
+        const algorithm = data.algorithm as string || 'sha256';
+        specificToolGeneratedOutput += `Password to Hash: "${'*'.repeat(password.length)}"\n`;
+        specificToolGeneratedOutput += `Algorithm: ${algorithm.toUpperCase()}\n\n`;
+
+        if (password) {
+            try {
+                const cryptoAlgo = algorithm === 'sha512' ? 'SHA-512' : 'SHA-256';
+                const encoder = new TextEncoder();
+                const dataBuffer = encoder.encode(password);
+                const hashBuffer = await crypto.subtle.digest(cryptoAlgo, dataBuffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                specificToolGeneratedOutput += `${cryptoAlgo} Hash: ${hashHex}\n`;
+            } catch (e: any) {
+                specificToolGeneratedOutput += `[ERROR] ${algorithm.toUpperCase()} hashing failed: ${e.message}\n`;
+            }
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] Password hashing not performed due to missing password.\n`;
+        }
     } else if (selectedTool.id === 'tool_10') { // Random Password Generator
         const length = data.length as number || 16;
         const includeUppercase = data.include_uppercase as boolean;
@@ -415,18 +436,21 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         else {
             let password = "";
             let guaranteedChars = "";
-            if (includeLowercase) guaranteedChars += lowerChars.charAt(Math.floor(Math.random() * lowerChars.length));
-            if (includeUppercase) guaranteedChars += upperChars.charAt(Math.floor(Math.random() * upperChars.length));
-            if (includeNumbers) guaranteedChars += numberChars.charAt(Math.floor(Math.random() * numberChars.length));
-            if (includeSpecial) guaranteedChars += specialChars.charAt(Math.floor(Math.random() * specialChars.length));
+            if (includeLowercase && length > 0) guaranteedChars += lowerChars.charAt(Math.floor(Math.random() * lowerChars.length));
+            if (includeUppercase && length > guaranteedChars.length) guaranteedChars += upperChars.charAt(Math.floor(Math.random() * upperChars.length));
+            if (includeNumbers && length > guaranteedChars.length) guaranteedChars += numberChars.charAt(Math.floor(Math.random() * numberChars.length));
+            if (includeSpecial && length > guaranteedChars.length) guaranteedChars += specialChars.charAt(Math.floor(Math.random() * specialChars.length));
             
             for (let i = guaranteedChars.length; i < length; i++) {
                 password += charPool.charAt(Math.floor(Math.random() * charPool.length));
             }
 
-            password = (guaranteedChars + password).substring(0, length);
+            password = (guaranteedChars + password);
+            // Shuffle the password to ensure guaranteed characters are not always at the beginning
             password = password.split('').sort(() => Math.random() - 0.5).join('');
-            
+            // Ensure final password is exactly the requested length
+            password = password.substring(0, length);
+
             specificToolGeneratedOutput += `Generated Password: ${password}\n`;
         }
     } else if (selectedTool.id === 'tool_23') { // XSS Sanitizer
@@ -490,7 +514,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 const commonProps = { ...field, id: param.name, placeholder: param.placeholder };
                 
                 if (param.type !== 'boolean' && typeof field.value === 'undefined') {
-                  commonProps.value = ''; 
+                   commonProps.value = ''; 
                 }
                 if (param.type === 'boolean') {
                    commonProps.checked = !!field.value;
@@ -560,13 +584,13 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     );
   }
   
-  const basicParameters = selectedTool.parameters.filter(p => p.required || p.defaultValue !== undefined && ['string', 'number', 'boolean', 'choice', 'text', 'target_hash'].includes(p.type) && !p.name.includes('path') && !p.name.includes('file') && !p.name.includes('url') && !p.name.includes('target') && !(p.name.includes('content') && p.type === 'text') );
+  const basicParameters = selectedTool.parameters.filter(p => p.required || (p.defaultValue !== undefined && ['string', 'number', 'boolean', 'choice', 'text', 'target_hash'].includes(p.type) && !p.name.includes('path') && !p.name.includes('file') && !p.name.includes('url') && !p.name.includes('target') && !(p.name.includes('content') && p.type === 'text')));
   const advancedParameters = selectedTool.parameters.filter(p => !basicParameters.includes(p) || (p.name.includes('content') && p.type === 'text'));
 
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-      <Card className="flex-1 flex flex-col shadow-xl overflow-hidden">
+      <Card className="flex flex-col shadow-xl overflow-hidden">
         <CardHeader>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <div>
@@ -588,13 +612,13 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
           </div>
         </CardHeader>
         <ScrollArea className="flex-grow">
-        <CardContent className="flex flex-col gap-4 pt-0">
+        <CardContent className="flex flex-col gap-4 pt-0"> {/* Removed flex-1 */}
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                 {basicParameters.map(renderParameter)}
 
                 {advancedParameters.length > 0 && (
-                  <Accordion type="single" collapsible className="w-full" defaultValue={showAdvanced ? "advanced-options" : undefined}>
+                  <Accordion type="single" collapsible className="w-full" value={showAdvanced ? "advanced-options" : undefined} onValueChange={(value) => setShowAdvanced(value === "advanced-options")}>
                     <AccordionItem value="advanced-options">
                       <AccordionTrigger onClick={() => setShowAdvanced(prev => !prev)} className="text-sm hover:no-underline">
                         <div className="flex items-center">
@@ -621,15 +645,15 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Form>
 
           {output && (
-            <div className="space-y-1 flex flex-col overflow-hidden min-h-[200px] mt-6">
+            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> {/* Removed flex-1 */}
               <Label htmlFor="toolOutput" className="text-sm font-medium">Output</Label>
-              <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[400px] lg:max-h-[calc(100vh-550px)]">
+              <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[300px] lg:max-h-[calc(100vh-600px)]">
                 <SyntaxHighlighter code={output} />
               </ScrollArea>
             </div>
           )}
           {isLoading && !output && (
-             <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center animate-pulse min-h-[200px] flex-1 mt-6">
+             <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center animate-pulse min-h-[150px] mt-6"> {/* Removed flex-1 */}
                 <Loader2 className="h-10 w-10 text-primary animate-spin mb-4" />
                 <p className="text-sm font-medium text-muted-foreground">
                   Executing {selectedTool.name}...
