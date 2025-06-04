@@ -118,7 +118,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
          if (param.type === 'boolean') {
             defaultValues[param.name] = param.defaultValue ?? false;
          } else if ((param.type === 'number' || param.type === 'string' || param.type === 'text' || param.type === 'url' || param.type === 'ip_address' || param.type === 'domain' || param.type === 'subnet' || param.type === 'target_hash') ) {
-             defaultValues[param.name] = param.defaultValue ?? ''; // Ensure numbers also default to '' for controlled input
+             defaultValues[param.name] = param.defaultValue ?? ''; 
          } else if (param.type === 'list_string' || param.type === 'list_number') {
             defaultValues[param.name] = Array.isArray(param.defaultValue) ? param.defaultValue.join(', ') : (param.defaultValue ?? '');
          }
@@ -188,7 +188,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             }
             specificToolGeneratedOutput += `Result of ${mode}ion: "${resultText}"\n`;
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] Caesar cipher not performed due to missing parameters.\n`;
+            specificToolGeneratedOutput += `[INFO] Caesar cipher not performed due to missing parameters.\n`;
         }
     } else if (selectedTool.id === 'tool_2') { // Base64 Encode/Decode
         const text = data.text as string || '';
@@ -211,7 +211,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                  }
             }
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] Base64 operation not performed due to missing text or mode.\n`;
+            specificToolGeneratedOutput += `[INFO] Base64 operation not performed due to missing text or mode.\n`;
         }
     } else if (selectedTool.id === 'tool_3') { // SHA-256 Hash Generator
         const text = data.text as string || '';
@@ -228,7 +228,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 specificToolGeneratedOutput += `[ERROR] SHA-256 hashing failed: ${e.message}\n`;
             }
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] SHA-256 Hashing not performed due to missing text.\n`;
+            specificToolGeneratedOutput += `[INFO] SHA-256 Hashing not performed due to missing text.\n`;
         }
     } else if (selectedTool.id === 'tool_4') { // Password Strength Checker
         const password = data.password as string || '';
@@ -255,7 +255,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 specificToolGeneratedOutput += `Suggestions:\n${feedback.map(f => `  - ${f}`).join('\n')}\n`;
             }
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] Password strength not checked due to missing password.\n`;
+            specificToolGeneratedOutput += `[INFO] Password strength not checked due to missing password.\n`;
         }
     } else if (selectedTool.id === 'tool_5') { // File Integrity Verifier
         const contentToVerify = data.file_content as string || '';
@@ -281,7 +281,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 specificToolGeneratedOutput += `[ERROR] Hashing or comparison failed: ${e.message}\n`;
             }
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] File integrity verification not performed due to missing content or known hash.\n`;
+            specificToolGeneratedOutput += `[INFO] File integrity verification not performed due to missing content or known hash.\n`;
         }
     } else if (selectedTool.id === 'tool_6') { // XOR Cipher
         const text = data.text as string || '';
@@ -298,7 +298,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             }
             specificToolGeneratedOutput += `Result of ${mode}ion: "${resultText}"\n`;
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] XOR cipher not performed due to missing/invalid parameters (Key must be 0-255).\n`;
+            specificToolGeneratedOutput += `[INFO] XOR cipher not performed due to missing/invalid parameters (Key must be 0-255).\n`;
         }
     } else if (selectedTool.id === 'tool_7') { // Substitution Cipher
         const inputText = data.text as string || '';
@@ -402,8 +402,29 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 specificToolGeneratedOutput += `[ERROR] ${algorithm.toUpperCase()} hashing failed: ${e.message}\n`;
             }
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] Password hashing not performed due to missing password.\n`;
+            specificToolGeneratedOutput += `[INFO] Password hashing not performed due to missing password.\n`;
         }
+    } else if (selectedTool.id === 'tool_9') { // Salted Hash with bcrypt (Simulation)
+        const password = data.password as string || '';
+        const rounds = data.rounds as number ?? 12;
+        specificToolGeneratedOutput += `Password to Hash: "${'*'.repeat(password.length)}"\n`;
+        specificToolGeneratedOutput += `Rounds: ${rounds} (Simulated)\n\n`;
+        
+        specificToolGeneratedOutput += `[SIMULATION] bcrypt is computationally intensive and typically a server-side operation.\n`;
+        specificToolGeneratedOutput += `This is a simulated bcrypt-like hash format:\n`;
+        // Generate a plausible-looking fake salt (22 chars from Base64 alphabet)
+        const pseudoSaltChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789./";
+        let fakeSalt = "";
+        for (let i = 0; i < 22; i++) {
+            fakeSalt += pseudoSaltChars.charAt(Math.floor(Math.random() * pseudoSaltChars.length));
+        }
+        // Generate a plausible-looking fake hash (31 chars from Base64 alphabet)
+        let fakeHashPart = "";
+         for (let i = 0; i < 31; i++) {
+            fakeHashPart += pseudoSaltChars.charAt(Math.floor(Math.random() * pseudoSaltChars.length));
+        }
+        specificToolGeneratedOutput += `$2b$${String(rounds).padStart(2, '0')}$${fakeSalt}${fakeHashPart}\n`;
+
     } else if (selectedTool.id === 'tool_10') { // Random Password Generator
         const length = data.length as number || 16;
         const includeUppercase = data.include_uppercase as boolean;
@@ -465,7 +486,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 .replace(/'/g, "&#039;");
             specificToolGeneratedOutput += `Sanitized String: "${sanitizedStr}"\n`;
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] XSS Sanitization not performed due to empty input.\n`;
+            specificToolGeneratedOutput += `[INFO] XSS Sanitization not performed due to empty input.\n`;
         }
     }
     else if (selectedTool.id === 'tool_11') { 
@@ -479,7 +500,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                  specificToolGeneratedOutput += `  Port ${port}: ${Math.random() > 0.3 ? 'Open' : 'Closed/Filtered'} (Simulated)\n`;
             });
         } else {
-            specificToolGeneratedOutput += `[SIMULATION] Port scan not fully performed due to missing target or ports.\n`;
+            specificToolGeneratedOutput += `[INFO] Port scan not fully performed due to missing target or ports.\n`;
         }
     } else { 
         specificToolGeneratedOutput += `Simulated output for ${selectedTool.name}:\n`;
@@ -612,7 +633,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
           </div>
         </CardHeader>
         <ScrollArea className="flex-grow">
-        <CardContent className="flex flex-col gap-4 pt-0"> {/* Removed flex-1 */}
+        <CardContent className="flex flex-col gap-4 pt-0"> 
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                 {basicParameters.map(renderParameter)}
@@ -645,7 +666,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Form>
 
           {output && (
-            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> {/* Removed flex-1 */}
+            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> 
               <Label htmlFor="toolOutput" className="text-sm font-medium">Output</Label>
               <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[300px] lg:max-h-[calc(100vh-600px)]">
                 <SyntaxHighlighter code={output} />
@@ -653,7 +674,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </div>
           )}
           {isLoading && !output && (
-             <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center animate-pulse min-h-[150px] mt-6"> {/* Removed flex-1 */}
+             <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center animate-pulse min-h-[150px] mt-6"> 
                 <Loader2 className="h-10 w-10 text-primary animate-spin mb-4" />
                 <p className="text-sm font-medium text-muted-foreground">
                   Executing {selectedTool.name}...
@@ -683,3 +704,4 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 }
 
     
+

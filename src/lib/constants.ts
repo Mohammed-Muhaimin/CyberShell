@@ -61,7 +61,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_2',
     name: 'Base64 Encode/Decode',
-    description: 'Encodes or decodes text using Base64.',
+    description: 'Encodes or decodes text using Base64 using built-in browser functions.',
     parameters: [
       { name: 'text', label: 'Text', type: 'text', required: true, description: 'The input text to encode/decode.', placeholder: 'Enter text...' },
       { name: 'mode', label: 'Mode', type: 'choice', options: [{value: 'encode', label: 'Encode'}, {value: 'decode', label: 'Decode'}], defaultValue: 'encode', required: true, description: 'Select operation mode.' }
@@ -70,7 +70,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_3',
     name: 'SHA-256 Hash Generator',
-    description: 'Generates a SHA-256 hash of the input text using Web Crypto API.',
+    description: 'Generates a SHA-256 hash of the input text using the Web Crypto API.',
     parameters: [
       { name: 'text', label: 'Text to Hash', type: 'text', required: true, description: 'The input text to hash.', placeholder: 'Enter text...' }
     ],
@@ -86,7 +86,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_5',
     name: 'File Integrity Verifier',
-    description: 'Verifies content integrity by comparing its SHA-256 hash (calculated client-side) with a known hash.',
+    description: 'Verifies content integrity by comparing its SHA-256 hash (calculated client-side via Web Crypto API) with a known hash.',
     parameters: [
       { name: 'file_content', label: 'Content to Verify', type: 'text', required: true, description: 'Paste the content here to calculate its hash.', placeholder: 'Paste file content or any text...' },
       { name: 'known_hash', label: 'Known SHA-256 Hash', type: 'target_hash', required: true, description: 'Expected SHA-256 hash.', placeholder: 'e.g., a1b2c3...' }
@@ -95,7 +95,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_6',
     name: 'XOR Cipher',
-    description: 'Encrypts or decrypts text using an XOR cipher with the specified key (0-255).',
+    description: 'Encrypts or decrypts text using an XOR cipher with the specified key (0-255). Implemented in client-side JavaScript.',
     parameters: [
       { name: 'text', label: 'Text', type: 'text', required: true, placeholder: 'Enter text...' },
       { name: 'key', label: 'XOR Key (integer 0-255)', type: 'number', required: true, placeholder: 'e.g., 42', validation: { min: 0, max: 255 } },
@@ -105,7 +105,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_7',
     name: 'Substitution Cipher',
-    description: 'Encrypts text using a substitution cipher with a custom or random mapping (client-side).',
+    description: 'Encrypts text using a substitution cipher with a custom or random mapping (client-side JavaScript).',
     parameters: [
         { name: 'text', label: 'Text', type: 'text', required: true, placeholder: 'Enter text to encrypt' },
         { name: 'custom_map_enabled', label: 'Use Custom Substitution Map?', type: 'boolean', defaultValue: false },
@@ -124,7 +124,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_9',
     name: 'Salted Hash with bcrypt',
-    description: 'Hashes a password using bcrypt. (Browser simulation: This tool is complex to replicate securely client-side and is typically server-side).',
+    description: 'Simulates bcrypt password hashing. True bcrypt is computationally intensive and typically a server-side operation. This tool provides an illustrative output.',
     parameters: [
         { name: 'password', label: 'Password to Hash', type: 'string', required: true, placeholder: 'Enter password' },
         { name: 'rounds', label: 'Number of Rounds', type: 'number', defaultValue: 12, placeholder: 'e.g., 12', description: 'Higher is more secure but slower (simulation only).'}
@@ -133,7 +133,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_10',
     name: 'Random Password Generator',
-    description: 'Generates a random password of the specified length with character type options (client-side).',
+    description: 'Generates a random password of the specified length with character type options (client-side JavaScript).',
     parameters: [
         { name: 'length', label: 'Password Length', type: 'number', defaultValue: 16, placeholder: 'e.g., 16', validation: {min: 4, max: 128}},
         { name: 'include_uppercase', label: 'Include Uppercase Letters?', type: 'boolean', defaultValue: true },
@@ -245,7 +245,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_23',
     name: 'XSS Sanitizer',
-    description: 'Sanitizes input to prevent XSS attacks by escaping HTML characters (client-side).',
+    description: 'Sanitizes input to prevent XSS attacks by escaping HTML characters (client-side JavaScript).',
     parameters: [
       { name: 'input_str', label: 'String to Sanitize', type: 'text', required: true, placeholder: '<script>alert("xss")</script>' }
     ],
@@ -523,3 +523,4 @@ export const APP_NAME = "CyberShell";
     
 
     
+
