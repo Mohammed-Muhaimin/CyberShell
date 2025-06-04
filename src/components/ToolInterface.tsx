@@ -51,8 +51,21 @@ const buildZodSchema = (parameters: ToolParameter[]) => {
         break;
       case 'list_string':
       case 'list_number':
-        fieldSchema = z.string().transform(val => val.split(',').map(s => s.trim()).filter(s => s !== ''));
-        // Further transform for list_number if needed: .transform(arr => arr.map(Number))
+        // The input is a string, transformed into an array.
+        // If required, the string input itself should be non-empty.
+        let baseListSchema = z.string();
+        if (param.required && param.defaultValue === undefined) {
+          // This makes the input string itself required
+          // The .min(1) on the array (later) will ensure the list isn't empty
+        }
+        fieldSchema = baseListSchema.transform(val => val.split(',').map(s => s.trim()).filter(s => s !== ''));
+        if (param.type === 'list_number') {
+          fieldSchema = fieldSchema.refine(arr => arr.every(s => !isNaN(Number(s))), {
+            message: "All items in the list must be valid numbers.",
+          });
+          // Note: transform to actual numbers might be desired later, e.g., .transform(arr => arr.map(Number))
+          // For simulation, keeping as string array from split is fine.
+        }
         break;
       default: // string, text, file_path, url, ip_address, domain, etc.
         fieldSchema = z.string();
@@ -60,16 +73,36 @@ const buildZodSchema = (parameters: ToolParameter[]) => {
         if (param.validation?.maxLength !== undefined) fieldSchema = fieldSchema.max(param.validation.maxLength);
         if (param.validation?.pattern !== undefined) fieldSchema = fieldSchema.regex(param.validation.pattern);
     }
-    if (!param.required) {
-      fieldSchema = fieldSchema.optional().nullable();
-       if (param.type !== 'boolean' && param.defaultValue !== undefined) {
-         // For optional non-boolean fields, allow empty string to mean "use default" or "not provided"
-         // Zod's .default() for optional fields is tricky, handle default in form init.
-       }
-    } else {
-        if (param.type !== 'boolean' && param.type !== 'choice' && param.defaultValue === undefined){ // only make truly required if no default
-             fieldSchema = fieldSchema.min(1, `${param.label} is required.`);
+
+    if (param.required) {
+      if (param.type === 'boolean') {
+        // Booleans are inherently "provided" (true/false)
+      } else if (param.type === 'choice' && param.defaultValue !== undefined) {
+        // Choices with defaults are fine
+      } else if ( (param.type === 'list_string' || param.type === 'list_number') && param.defaultValue === undefined) {
+        // For required lists, ensure the resulting array is not empty.
+        // And the input string itself should be non-empty if there's no default.
+        // The input string requirement:
+        if (!schemaShape[param.name]) { // if not already set by specific logic for lists
+            const baseStringSchema = z.string().min(1, `${param.label} is required.`);
+            if (param.type.startsWith('list_')) {
+                 fieldSchema = baseStringSchema.transform(val => val.split(',').map(s => s.trim()).filter(s => s !== '')).pipe(z.array(z.string()).min(1, `${param.label} requires at least one item.`));
+            } else {
+                 fieldSchema = baseStringSchema;
+            }
+        } else { // fieldSchema was already z.string().transform(...)
+             fieldSchema = fieldSchema.pipe(z.array(z.string()).min(1, `${param.label} requires at least one item.`));
         }
+
+      } else if (param.defaultValue === undefined) {
+        // For other required types without a default, ensure they are non-empty.
+        // Check if minLength is already set to avoid conflict
+        if (!param.validation?.minLength) {
+          fieldSchema = (fieldSchema as z.ZodString).min(1, `${param.label} is required.`);
+        }
+      }
+    } else { // Optional fields
+      fieldSchema = fieldSchema.optional().nullable();
     }
     schemaShape[param.name] = fieldSchema;
   });
@@ -88,14 +121,13 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
   
   const form = useForm<z.infer<typeof currentSchema>>({
     resolver: zodResolver(currentSchema),
-    defaultValues: {},
+    defaultValues: {}, // Default values are set in useEffect
   });
 
   useEffect(() => {
     if (selectedTool) {
       const defaultValues: FieldValues = {};
       selectedTool.parameters.forEach(param => {
-        // Ensure all non-boolean fields without a defaultValue get an empty string
         defaultValues[param.name] = param.defaultValue ?? (param.type === 'boolean' ? false : '');
       });
       form.reset(defaultValues);
@@ -112,39 +144,82 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     setOutput(''); 
 
     console.log(`Executing ${selectedTool.name} with parameters:`, data);
-    // Simulate API call / tool execution
     await new Promise(resolve => setTimeout(resolve, 1500));
 
-    // Construct a more detailed mock output using parameters
     let mockOutput = `[INFO] Executing ${selectedTool.name}...\n`;
     mockOutput += `[ARGS]\n`;
     for (const [key, value] of Object.entries(data)) {
       const paramDef = selectedTool.parameters.find(p => p.name === key);
       if (value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)) {
          mockOutput += `  ${paramDef?.label || key}: ${Array.isArray(value) ? value.join(', ') : String(value)}\n`;
+      } else if (value === '' && paramDef?.type !== 'boolean') {
+         mockOutput += `  ${paramDef?.label || key}: (empty)\n`;
+      } else if (paramDef?.type === 'boolean') {
+         mockOutput += `  ${paramDef?.label || key}: ${String(value)}\n`;
       }
     }
     mockOutput += `--------------------------------------------------\n`;
     mockOutput += `Simulated output for ${selectedTool.name}:\n\n`;
 
-    // Tool-specific mock output (example for Port Scanner)
-    if (selectedTool.id === 'tool_11' && data.target && data.ports) {
-        mockOutput += `Scanning ${data.target} for ports: ${Array.isArray(data.ports) ? data.ports.join(', ') : data.ports}\n`;
-        (Array.isArray(data.ports) ? data.ports : String(data.ports).split(',')).forEach((port: string) => {
-            const portNum = parseInt(port.trim(), 10);
-            if (!isNaN(portNum)) {
-                 mockOutput += `  Port ${portNum}: ${Math.random() > 0.3 ? 'Open' : 'Closed/Filtered'}\n`;
-            }
-        });
+    let specificToolGeneratedOutput = '';
+    if (selectedTool.id === 'tool_11') { // Port Scanner
+        const target = data.target as string || '';
+        const ports = data.ports as string[] || [];
+        specificToolGeneratedOutput += `Target: ${target || 'Not specified'}\n`;
+        specificToolGeneratedOutput += `Ports: ${ports.length > 0 ? ports.join(', ') : 'Not specified'}\n\n`;
+        if (target && ports.length > 0) {
+            specificToolGeneratedOutput += `Scanning ${target} for ports: ${ports.join(', ')}...\n`;
+            ports.forEach((port: string) => {
+                const portNum = parseInt(port.trim(), 10);
+                if (!isNaN(portNum)) {
+                    specificToolGeneratedOutput += `  Port ${portNum}: ${Math.random() > 0.3 ? 'Open' : 'Closed/Filtered'}\n`;
+                } else {
+                    specificToolGeneratedOutput += `  Port '${port}': Invalid port number format\n`;
+                }
+            });
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] Port scan not fully performed due to missing target or ports.\n`;
+        }
     } else if (selectedTool.id === 'tool_1') { // Caesar Cipher
-        mockOutput += `Original Text: ${data.text}\nShift: ${data.shift}\nMode: ${data.mode}\n`;
-        mockOutput += `Result: Simulating ${data.mode === 'encrypt' ? 'encryption' : 'decryption'}...\n`;
+        const text = data.text as string || '';
+        const shift = data.shift as number; // Zod coerces to number
+        const mode = data.mode as string || '';
+        specificToolGeneratedOutput += `Original Text: ${text || 'Not specified'}\n`;
+        specificToolGeneratedOutput += `Shift: ${shift ?? 'Not specified'}\n`;
+        specificToolGeneratedOutput += `Mode: ${mode || 'Not specified'}\n\n`;
+
+        if (text && shift !== undefined && mode) {
+            const alphabet = "abcdefghijklmnopqrstuvwxyz";
+            let resultText = "";
+            const shiftVal = shift; 
+
+            for (let char of text) {
+                const lowerChar = char.toLowerCase();
+                if (alphabet.includes(lowerChar)) {
+                    let index = alphabet.indexOf(lowerChar);
+                    if (mode === 'encrypt') {
+                        index = (index + shiftVal) % 26;
+                    } else { // decrypt
+                        index = (index - shiftVal + 26) % 26;
+                    }
+                    resultText += char === lowerChar ? alphabet[index] : alphabet[index].toUpperCase();
+                } else {
+                    resultText += char; 
+                }
+            }
+            specificToolGeneratedOutput += `Result of ${mode}ion: ${resultText}\n`;
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] Caesar cipher not performed due to missing parameters.\n`;
+        }
     } else {
-        mockOutput += `Generic simulated result for ${selectedTool.name}.\n`;
-        mockOutput += `Input parameters processed successfully.\n`;
-        mockOutput += `Further details would appear here for a real tool.\n`;
+        specificToolGeneratedOutput += `This is a generic simulated result for ${selectedTool.name}.\n`;
+        specificToolGeneratedOutput += `Input parameters were processed successfully (as shown in [ARGS] above).\n`;
+        specificToolGeneratedOutput += `For a real tool, detailed output reflecting its specific actions would appear here.\n`;
+        specificToolGeneratedOutput += `For example, if this were a file scanner, it might list files found or vulnerabilities detected.\n`;
+        specificToolGeneratedOutput += `If it were a network tool, it might show connection statuses or discovered services.\n`;
     }
     
+    mockOutput += specificToolGeneratedOutput;
     mockOutput += `\n--------------------------------------------------\n`;
     mockOutput += `[INFO] ${selectedTool.name} execution finished.`;
     
@@ -164,17 +239,20 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         key={param.name}
         render={({ field }) => (
           <FormItem className="mb-4">
-            <FormLabel htmlFor={param.name}>{param.label} {param.required && <span className="text-destructive">*</span>}</FormLabel>
+            <FormLabel htmlFor={param.name}>{param.label} {param.required && !param.defaultValue && <span className="text-destructive">*</span>}</FormLabel>
             {param.description && <FormDescription>{param.description}</FormDescription>}
             <FormControl>
               {(() => {
                 const commonProps = { ...field, id: param.name, placeholder: param.placeholder };
-                // Value for inputs should be a string, even for numbers, or boolean for Switch
+                
                 if (param.type !== 'boolean' && typeof commonProps.value === 'undefined') {
                   commonProps.value = ''; 
                 }
                 if (param.type === 'boolean') {
-                  commonProps.checked = !!field.value; // Ensure it's always a boolean
+                  commonProps.checked = !!field.value; 
+                  // For switch, 'value' is not used, 'checked' and 'onCheckedChange' are.
+                  // So, we ensure field.value is a boolean for the Switch's checked prop.
+                  // And field.onChange will be called by onCheckedChange.
                 }
 
 
@@ -207,7 +285,10 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                     );
                   case 'list_string':
                   case 'list_number':
-                     return <Input type="text" {...commonProps} value={Array.isArray(field.value) ? field.value.join(', ') : (field.value ?? '')} onChange={e => field.onChange(e.target.value)} />;
+                     // The field.value here will be an array if previously set by transform,
+                     // or string initially. Input expects string.
+                     const displayValue = Array.isArray(field.value) ? field.value.join(', ') : (field.value ?? '');
+                     return <Input type="text" {...commonProps} value={displayValue} onChange={e => field.onChange(e.target.value)} />;
                   default: // string, file_path, url, ip_address, domain, etc.
                     return <Input type="text" {...commonProps} value={commonProps.value ?? ''} />;
                 }
@@ -302,7 +383,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
           {output && (
             <div className="space-y-1 flex-1 flex flex-col overflow-hidden min-h-[200px] mt-6">
               <Label htmlFor="toolOutput" className="text-sm font-medium">Output</Label>
-              <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[400px] lg:max-h-[calc(100vh-550px)]"> {/* Adjusted max-h */}
+              <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[400px] lg:max-h-[calc(100vh-550px)]">
                 <SyntaxHighlighter code={output} />
               </ScrollArea>
             </div>
@@ -336,5 +417,3 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     </div>
   );
 }
-
-    
