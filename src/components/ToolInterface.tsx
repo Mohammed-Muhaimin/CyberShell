@@ -128,7 +128,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     if (selectedTool) {
       const defaultValues: FieldValues = {};
       selectedTool.parameters.forEach(param => {
-        defaultValues[param.name] = param.defaultValue ?? (param.type === 'boolean' ? false : '');
+        defaultValues[param.name] = param.defaultValue ?? (param.type === 'boolean' ? false : (param.type === 'number' ? '' : ''));
       });
       form.reset(defaultValues);
       setOutput('');
@@ -159,8 +159,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
       }
     }
     mockOutput += `--------------------------------------------------\n`;
-    mockOutput += `Simulated output for ${selectedTool.name}:\n\n`;
-
+    
     let specificToolGeneratedOutput = '';
     if (selectedTool.id === 'tool_11') { // Port Scanner
         const target = data.target as string || '';
@@ -182,9 +181,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         }
     } else if (selectedTool.id === 'tool_1') { // Caesar Cipher
         const text = data.text as string || '';
-        const shift = data.shift as number; // Zod coerces to number
+        const shift = data.shift as number; 
         const mode = data.mode as string || '';
-        specificToolGeneratedOutput += `Original Text: ${text || 'Not specified'}\n`;
+        specificToolGeneratedOutput += `Original Text: "${text || 'Not specified'}"\n`;
         specificToolGeneratedOutput += `Shift: ${shift ?? 'Not specified'}\n`;
         specificToolGeneratedOutput += `Mode: ${mode || 'Not specified'}\n\n`;
 
@@ -207,19 +206,40 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                     resultText += char; 
                 }
             }
-            specificToolGeneratedOutput += `Result of ${mode}ion: ${resultText}\n`;
+            specificToolGeneratedOutput += `Result of ${mode}ion: "${resultText}"\n`;
         } else {
             specificToolGeneratedOutput += `[SIMULATION] Caesar cipher not performed due to missing parameters.\n`;
         }
+    } else if (selectedTool.id === 'tool_2') { // Base64 Encode/Decode
+        const text = data.text as string || '';
+        const mode = data.mode as string || '';
+        specificToolGeneratedOutput += `Original Text: "${text || 'Not specified'}"\n`;
+        specificToolGeneratedOutput += `Mode: ${mode || 'Not specified'}\n\n`;
+        if (text && mode) {
+            try {
+                if (mode === 'encode') {
+                    specificToolGeneratedOutput += `Encoded Text: "${btoa(text)}"\n`;
+                } else if (mode === 'decode') {
+                    specificToolGeneratedOutput += `Decoded Text: "${atob(text)}"\n`;
+                } else {
+                    specificToolGeneratedOutput += `[ERROR] Invalid mode specified for Base64 operation.\n`;
+                }
+            } catch (e: any) {
+                 specificToolGeneratedOutput += `[ERROR] Base64 operation failed: ${e.message}\n`;
+                 if (mode === 'decode' && e.name === 'InvalidCharacterError') {
+                     specificToolGeneratedOutput += `       The input string is not valid Base64.\n`;
+                 }
+            }
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] Base64 operation not performed due to missing text or mode.\n`;
+        }
     } else {
-        specificToolGeneratedOutput += `This is a generic simulated result for ${selectedTool.name}.\n`;
-        specificToolGeneratedOutput += `Input parameters were processed successfully (as shown in [ARGS] above).\n`;
+        specificToolGeneratedOutput += `Simulated output for ${selectedTool.name}:\n`;
+        specificToolGeneratedOutput += `This is a generic simulated result. Input parameters were processed (as shown in [ARGS] above).\n`;
         specificToolGeneratedOutput += `For a real tool, detailed output reflecting its specific actions would appear here.\n`;
-        specificToolGeneratedOutput += `For example, if this were a file scanner, it might list files found or vulnerabilities detected.\n`;
-        specificToolGeneratedOutput += `If it were a network tool, it might show connection statuses or discovered services.\n`;
     }
     
-    mockOutput += specificToolGeneratedOutput;
+    mockOutput += `\n--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}\n--- TOOL OUTPUT END ---\n`;
     mockOutput += `\n--------------------------------------------------\n`;
     mockOutput += `[INFO] ${selectedTool.name} execution finished.`;
     
@@ -250,9 +270,6 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 }
                 if (param.type === 'boolean') {
                   commonProps.checked = !!field.value; 
-                  // For switch, 'value' is not used, 'checked' and 'onCheckedChange' are.
-                  // So, we ensure field.value is a boolean for the Switch's checked prop.
-                  // And field.onChange will be called by onCheckedChange.
                 }
 
 
@@ -285,11 +302,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                     );
                   case 'list_string':
                   case 'list_number':
-                     // The field.value here will be an array if previously set by transform,
-                     // or string initially. Input expects string.
                      const displayValue = Array.isArray(field.value) ? field.value.join(', ') : (field.value ?? '');
                      return <Input type="text" {...commonProps} value={displayValue} onChange={e => field.onChange(e.target.value)} />;
-                  default: // string, file_path, url, ip_address, domain, etc.
+                  default: 
                     return <Input type="text" {...commonProps} value={commonProps.value ?? ''} />;
                 }
               })()}
@@ -417,3 +432,4 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     </div>
   );
 }
+
