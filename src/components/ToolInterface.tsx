@@ -117,8 +117,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
       selectedTool.parameters.forEach(param => {
          if (param.type === 'boolean') {
             defaultValues[param.name] = param.defaultValue ?? false;
-         } else if (param.type === 'number' && param.defaultValue === undefined) {
-            defaultValues[param.name] = ''; 
+         } else if ((param.type === 'number' || param.type === 'string' || param.type === 'text' || param.type === 'url' || param.type === 'ip_address' || param.type === 'domain' || param.type === 'subnet') && param.defaultValue === undefined) {
+             defaultValues[param.name] = '';
          } else if (param.type === 'list_string' || param.type === 'list_number') {
             defaultValues[param.name] = Array.isArray(param.defaultValue) ? param.defaultValue.join(', ') : (param.defaultValue ?? '');
          }
@@ -302,6 +302,91 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[SIMULATION] XOR cipher not performed due to missing/invalid parameters (Key must be 0-255).\n`;
         }
+    } else if (selectedTool.id === 'tool_7') { // Substitution Cipher
+        const inputText = data.text as string || '';
+        const useCustomMap = data.custom_map_enabled as boolean;
+        const customMapStr = data.custom_map as string || '';
+        specificToolGeneratedOutput += `Original Text: "${inputText}"\n`;
+        specificToolGeneratedOutput += `Use Custom Map: ${useCustomMap}\n`;
+
+        let substitutionMap: Record<string, string> = {};
+        let mapSuccessfullyCreated = false;
+        let mapSource = "";
+
+        if (useCustomMap && customMapStr) {
+            specificToolGeneratedOutput += `Provided Custom Map String: "${customMapStr}"\n`;
+            try {
+                const pairs = customMapStr.split(',').map(p => p.trim()).filter(p => p.includes(':'));
+                if (pairs.length === 0 && customMapStr.length > 0) throw new Error("No valid key:value pairs found.");
+                for (const pair of pairs) {
+                    const [key, value] = pair.split(':', 2).map(s => s.trim());
+                     if (key && value) { // Allow more flexible mapping
+                        substitutionMap[key] = value;
+                    } else {
+                        throw new Error(`Invalid pair: "${pair}". Each pair must be 'key:value'.`);
+                    }
+                }
+                if (Object.keys(substitutionMap).length > 0) {
+                    specificToolGeneratedOutput += `[INFO] Using provided custom substitution map.\n`;
+                    mapSuccessfullyCreated = true;
+                    mapSource = "custom";
+                } else if (customMapStr) { // customMapStr was not empty but resulted in empty map
+                    specificToolGeneratedOutput += `[ERROR] Custom map string "${customMapStr}" resulted in an empty map. Generating random map instead.\n`;
+                }
+            } catch (e: any) {
+                specificToolGeneratedOutput += `[ERROR] Could not parse custom map: ${e.message}. Generating random map instead.\n`;
+            }
+        }
+
+        if (!mapSuccessfullyCreated) {
+            const alphabet = "abcdefghijklmnopqrstuvwxyz".split('');
+            const shuffledAlphabet = [...alphabet].sort(() => Math.random() - 0.5);
+            alphabet.forEach((char, index) => {
+                substitutionMap[char] = shuffledAlphabet[index];
+            });
+            specificToolGeneratedOutput += `[INFO] Generated Random Substitution Map (lowercase alphabet only):\n`;
+            for(const key of alphabet){ // Iterate in alphabetical order for clarity
+                 specificToolGeneratedOutput += `  ${key} -> ${substitutionMap[key]}\n`;
+            }
+            mapSuccessfullyCreated = true;
+            mapSource = "random";
+        }
+        specificToolGeneratedOutput += "\n";
+
+        if (inputText && mapSuccessfullyCreated) {
+            let resultText = "";
+            for (let char of inputText) {
+                const lowerChar = char.toLowerCase();
+                const originalCharIsUpperCase = char !== lowerChar;
+                let processedChar = char; // Default to original char
+
+                if (mapSource === "custom") {
+                    // For custom map, try direct char match first, then lowercase
+                    if (substitutionMap[char] !== undefined) {
+                        processedChar = substitutionMap[char];
+                    } else if (substitutionMap[lowerChar] !== undefined) {
+                        processedChar = substitutionMap[lowerChar];
+                        if (originalCharIsUpperCase && processedChar.length === 1) { // Preserve case if mapped char is single letter
+                            processedChar = processedChar.toUpperCase();
+                        }
+                    }
+                } else { // Random map (always based on lowercase alphabet)
+                    if (substitutionMap[lowerChar] !== undefined) {
+                        processedChar = substitutionMap[lowerChar];
+                         if (originalCharIsUpperCase && processedChar.length === 1) {
+                            processedChar = processedChar.toUpperCase();
+                        }
+                    }
+                }
+                resultText += processedChar;
+            }
+            specificToolGeneratedOutput += `Encrypted Text: "${resultText}"\n`;
+        } else if (!inputText){
+            specificToolGeneratedOutput += `[INFO] Substitution cipher not performed due to missing input text.\n`;
+        } else if (!mapSuccessfullyCreated) {
+             specificToolGeneratedOutput += `[ERROR] Substitution cipher not performed due to map creation failure.\n`;
+        }
+
     } else if (selectedTool.id === 'tool_10') { // Random Password Generator
         const length = data.length as number || 16;
         const includeUppercase = data.include_uppercase as boolean;
@@ -333,9 +418,22 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         }
         else {
             let password = "";
-            for (let i = 0; i < length; i++) {
+            // Ensure at least one of each selected type if possible and sensible for short passwords
+            let guaranteedChars = "";
+            if (includeLowercase) guaranteedChars += lowerChars.charAt(Math.floor(Math.random() * lowerChars.length));
+            if (includeUppercase) guaranteedChars += upperChars.charAt(Math.floor(Math.random() * upperChars.length));
+            if (includeNumbers) guaranteedChars += numberChars.charAt(Math.floor(Math.random() * numberChars.length));
+            if (includeSpecial) guaranteedChars += specialChars.charAt(Math.floor(Math.random() * specialChars.length));
+            
+            // Fill the rest of the password length
+            for (let i = guaranteedChars.length; i < length; i++) {
                 password += charPool.charAt(Math.floor(Math.random() * charPool.length));
             }
+
+            // Add guaranteed characters and shuffle
+            password = (guaranteedChars + password).substring(0, length);
+            password = password.split('').sort(() => Math.random() - 0.5).join('');
+            
             specificToolGeneratedOutput += `Generated Password: ${password}\n`;
         }
     } else if (selectedTool.id === 'tool_23') { // XSS Sanitizer
@@ -472,8 +570,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     );
   }
   
-  const basicParameters = selectedTool.parameters.filter(p => p.required || p.defaultValue !== undefined && ['string', 'number', 'boolean', 'choice', 'text', 'target_hash'].includes(p.type) && !p.name.includes('path') && !p.name.includes('file') && !p.name.includes('url') && !p.name.includes('target') && !p.name.includes('content') );
-  const advancedParameters = selectedTool.parameters.filter(p => !basicParameters.includes(p) || p.name.includes('content') && p.type === 'text');
+  const basicParameters = selectedTool.parameters.filter(p => p.required || p.defaultValue !== undefined && ['string', 'number', 'boolean', 'choice', 'text', 'target_hash'].includes(p.type) && !p.name.includes('path') && !p.name.includes('file') && !p.name.includes('url') && !p.name.includes('target') && !(p.name.includes('content') && p.type === 'text') );
+  const advancedParameters = selectedTool.parameters.filter(p => !basicParameters.includes(p) || (p.name.includes('content') && p.type === 'text'));
 
 
   return (
