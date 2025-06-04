@@ -86,9 +86,9 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_5',
     name: 'File Integrity Verifier',
-    description: 'Verifies file integrity by comparing its SHA-256 hash with a known hash.',
+    description: 'Verifies content integrity by comparing its SHA-256 hash with a known hash.',
     parameters: [
-      { name: 'file_path', label: 'File Path', type: 'file_path', required: true, description: 'Path to the file (Note: Browser cannot access local file paths directly. This is for simulation).', placeholder: '/path/to/your/file.txt' },
+      { name: 'file_content', label: 'Content to Verify', type: 'text', required: true, description: 'Paste the content here to calculate its hash.', placeholder: 'Paste file content or any text...' },
       { name: 'known_hash', label: 'Known SHA-256 Hash', type: 'target_hash', required: true, description: 'Expected SHA-256 hash.', placeholder: 'e.g., a1b2c3...' }
     ],
   },
@@ -519,5 +519,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
 ];
 
 export const APP_NAME = "CyberShell";
+
+    
 
     

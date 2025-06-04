@@ -117,8 +117,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
       selectedTool.parameters.forEach(param => {
          if (param.type === 'boolean') {
             defaultValues[param.name] = param.defaultValue ?? false;
-         } else if (param.type === 'number') {
-            defaultValues[param.name] = param.defaultValue ?? ''; // Keep as empty string for controlled input
+         } else if (param.type === 'number' && param.defaultValue === undefined) {
+            defaultValues[param.name] = ''; 
          } else if (param.type === 'list_string' || param.type === 'list_number') {
             defaultValues[param.name] = Array.isArray(param.defaultValue) ? param.defaultValue.join(', ') : (param.defaultValue ?? '');
          }
@@ -259,9 +259,35 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[SIMULATION] Password strength not checked due to missing password.\n`;
         }
+    } else if (selectedTool.id === 'tool_5') { // File Integrity Verifier
+        const contentToVerify = data.file_content as string || '';
+        const knownHash = data.known_hash as string || '';
+        specificToolGeneratedOutput += `Content to Verify (first 100 chars): "${contentToVerify.substring(0,100)}${contentToVerify.length > 100 ? '...' : ''}"\n`;
+        specificToolGeneratedOutput += `Known SHA-256 Hash: ${knownHash || 'Not specified'}\n\n`;
+
+        if (contentToVerify && knownHash) {
+            try {
+                const encoder = new TextEncoder();
+                const dataBuffer = encoder.encode(contentToVerify);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', dataBuffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                const computedHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                
+                specificToolGeneratedOutput += `Computed SHA-256 Hash: ${computedHash}\n`;
+                if (computedHash.toLowerCase() === knownHash.toLowerCase()) {
+                    specificToolGeneratedOutput += `Result: MATCH - The content integrity is verified.\n`;
+                } else {
+                    specificToolGeneratedOutput += `Result: MISMATCH - The content integrity could NOT be verified.\n`;
+                }
+            } catch (e: any) {
+                specificToolGeneratedOutput += `[ERROR] Hashing or comparison failed: ${e.message}\n`;
+            }
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] File integrity verification not performed due to missing content or known hash.\n`;
+        }
     } else if (selectedTool.id === 'tool_6') { // XOR Cipher
         const text = data.text as string || '';
-        const key = data.key as number; // Assuming key is parsed as number by Zod
+        const key = data.key as number; 
         const mode = data.mode as string || '';
         specificToolGeneratedOutput += `Original Text: "${text || 'Not specified'}"\n`;
         specificToolGeneratedOutput += `XOR Key: ${key ?? 'Not specified'}\n`;
@@ -376,12 +402,10 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 const commonProps = { ...field, id: param.name, placeholder: param.placeholder };
                 
                 if (param.type !== 'boolean' && typeof field.value === 'undefined') {
-                  // This case should be less frequent due to useEffect setting defaults to ''
                   commonProps.value = ''; 
                 }
                 if (param.type === 'boolean') {
                    commonProps.checked = !!field.value;
-                   // Remove value from commonProps for Switch as it uses checked
                    delete commonProps.value;
                 }
 
@@ -415,8 +439,6 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                     );
                   case 'list_string':
                   case 'list_number':
-                     // The field.value from react-hook-form for transformed fields might already be an array
-                     // For display in Input, we join it back.
                      const displayValue = Array.isArray(field.value) ? field.value.join(', ') : (field.value ?? '');
                      return <Input type="text" {...commonProps} value={displayValue} onChange={e => field.onChange(e.target.value)} />;
                   default: 
@@ -450,8 +472,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     );
   }
   
-  const basicParameters = selectedTool.parameters.filter(p => p.required || p.defaultValue !== undefined && ['string', 'number', 'boolean', 'choice'].includes(p.type) && !p.name.includes('path') && !p.name.includes('file') && !p.name.includes('url') && !p.name.includes('target') && !p.name.includes('content'));
-  const advancedParameters = selectedTool.parameters.filter(p => !basicParameters.includes(p));
+  const basicParameters = selectedTool.parameters.filter(p => p.required || p.defaultValue !== undefined && ['string', 'number', 'boolean', 'choice', 'text', 'target_hash'].includes(p.type) && !p.name.includes('path') && !p.name.includes('file') && !p.name.includes('url') && !p.name.includes('target') && !p.name.includes('content') );
+  const advancedParameters = selectedTool.parameters.filter(p => !basicParameters.includes(p) || p.name.includes('content') && p.type === 'text');
 
 
   return (
@@ -489,7 +511,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                       <AccordionTrigger onClick={() => setShowAdvanced(prev => !prev)} className="text-sm hover:no-underline">
                         <div className="flex items-center">
                            {showAdvanced ? <ChevronUp className="h-4 w-4 mr-2" /> : <ChevronDown className="h-4 w-4 mr-2" />}
-                           Advanced Options
+                           Advanced Options / Content Inputs
                         </div>
                       </AccordionTrigger>
                       <AccordionContent className="pt-4 space-y-3">
@@ -547,5 +569,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     </div>
   );
 }
+
+    
 
     
