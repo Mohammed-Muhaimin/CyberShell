@@ -141,7 +141,6 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
     console.log(`Executing ${selectedTool.name} with parameters:`, data);
     
-    // Common preamble for output
     let mockOutput = `[INFO] Executing ${selectedTool.name}...\n`;
     mockOutput += `[ARGS]\n`;
     for (const [key, value] of Object.entries(data)) {
@@ -158,8 +157,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     
     let specificToolGeneratedOutput = '';
 
-    // Tool-specific logic
-    if (selectedTool.id === 'tool_1') { // Caesar Cipher
+    if (selectedTool.id === 'tool_1') { 
         const text = data.text as string || '';
         const shift = data.shift as number; 
         const mode = data.mode as string || '';
@@ -190,7 +188,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[INFO] Caesar cipher not performed due to missing parameters.\n`;
         }
-    } else if (selectedTool.id === 'tool_2') { // Base64 Encode/Decode
+    } else if (selectedTool.id === 'tool_2') { 
         const text = data.text as string || '';
         const mode = data.mode as string || '';
         specificToolGeneratedOutput += `Original Text: "${text || 'Not specified'}"\n`;
@@ -213,7 +211,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[INFO] Base64 operation not performed due to missing text or mode.\n`;
         }
-    } else if (selectedTool.id === 'tool_3') { // SHA-256 Hash Generator
+    } else if (selectedTool.id === 'tool_3') { 
         const text = data.text as string || '';
         specificToolGeneratedOutput += `Text to Hash: "${text || 'Not specified'}"\n\n`;
         if (text) {
@@ -230,7 +228,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[INFO] SHA-256 Hashing not performed due to missing text.\n`;
         }
-    } else if (selectedTool.id === 'tool_4') { // Password Strength Checker
+    } else if (selectedTool.id === 'tool_4') { 
         const password = data.password as string || '';
         specificToolGeneratedOutput += `Password to Check: "${'*'.repeat(password.length)}"\n\n`;
         if (password) {
@@ -257,7 +255,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[INFO] Password strength not checked due to missing password.\n`;
         }
-    } else if (selectedTool.id === 'tool_5') { // File Integrity Verifier
+    } else if (selectedTool.id === 'tool_5') { 
         const contentToVerify = data.file_content as string || '';
         const knownHash = data.known_hash as string || '';
         specificToolGeneratedOutput += `Content to Verify (first 100 chars): "${contentToVerify.substring(0,100)}${contentToVerify.length > 100 ? '...' : ''}"\n`;
@@ -283,7 +281,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[INFO] File integrity verification not performed due to missing content or known hash.\n`;
         }
-    } else if (selectedTool.id === 'tool_6') { // XOR Cipher
+    } else if (selectedTool.id === 'tool_6') { 
         const text = data.text as string || '';
         const key = data.key as number; 
         const mode = data.mode as string || '';
@@ -300,7 +298,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[INFO] XOR cipher not performed due to missing/invalid parameters (Key must be 0-255).\n`;
         }
-    } else if (selectedTool.id === 'tool_7') { // Substitution Cipher
+    } else if (selectedTool.id === 'tool_7') { 
         const inputText = data.text as string || '';
         const useCustomMap = data.custom_map_enabled as boolean;
         const customMapStr = data.custom_map as string || '';
@@ -359,7 +357,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 let processedChar = char; 
 
                 if (mapSource === "custom") {
-                    if (substitutionMap[char] !== undefined) { // Check original case first for custom maps
+                    if (substitutionMap[char] !== undefined) { 
                         processedChar = substitutionMap[char];
                     } else if (substitutionMap[lowerChar] !== undefined) {
                         processedChar = substitutionMap[lowerChar];
@@ -367,7 +365,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                             processedChar = processedChar.toUpperCase();
                         }
                     }
-                } else { // For random maps, they are always lowercase keys
+                } else { 
                     if (substitutionMap[lowerChar] !== undefined) {
                         processedChar = substitutionMap[lowerChar];
                          if (originalCharIsUpperCase && processedChar.length === 1) {
@@ -383,7 +381,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else if (!mapSuccessfullyCreated) {
              specificToolGeneratedOutput += `[ERROR] Substitution cipher not performed due to map creation failure.\n`;
         }
-    } else if (selectedTool.id === 'tool_8') { // Hash Password (hashlib)
+    } else if (selectedTool.id === 'tool_8') { 
         const password = data.password as string || '';
         const algorithm = data.algorithm as string || 'sha256';
         specificToolGeneratedOutput += `Password to Hash: "${'*'.repeat(password.length)}"\n`;
@@ -404,7 +402,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[INFO] Password hashing not performed due to missing password.\n`;
         }
-    } else if (selectedTool.id === 'tool_9') { // Salted Hash with bcrypt (Simulation)
+    } else if (selectedTool.id === 'tool_9') { 
         const password = data.password as string || '';
         const rounds = data.rounds as number ?? 12;
         specificToolGeneratedOutput += `Password to Hash: "${'*'.repeat(password.length)}"\n`;
@@ -424,7 +422,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         specificToolGeneratedOutput += `$2b$${String(rounds).padStart(2, '0')}$${fakeSalt}${fakeHashPart}\n`;
         specificToolGeneratedOutput += `Note: This is for illustrative purposes only and not a real bcrypt hash.\n`;
 
-    } else if (selectedTool.id === 'tool_10') { // Random Password Generator
+    } else if (selectedTool.id === 'tool_10') { 
         const length = data.length as number || 16;
         const includeUppercase = data.include_uppercase as boolean;
         const includeLowercase = data.include_lowercase as boolean;
@@ -471,34 +469,37 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
             specificToolGeneratedOutput += `Generated Password: ${password}\n`;
         }
-    } else if (selectedTool.id === 'tool_12') { // HTTP Header Extractor
+    } else if (selectedTool.id === 'tool_12') { 
         const url = data.url as string || '';
         specificToolGeneratedOutput += `Target URL: ${url}\n\n`;
         if (url) {
+            specificToolGeneratedOutput += `Attempting to fetch headers (limited by browser CORS policy)...\n`;
             try {
-                const response = await fetch(url, { method: 'HEAD', mode: 'cors' }); // HEAD request to save bandwidth
+                const response = await fetch(url, { method: 'HEAD', mode: 'cors' }); 
                 specificToolGeneratedOutput += `Status: ${response.status} ${response.statusText}\n`;
-                specificToolGeneratedOutput += `Headers (limited by browser CORS policy):\n`;
+                specificToolGeneratedOutput += `Headers (Exposed by Browser):\n`;
                 let count = 0;
                 response.headers.forEach((value, name) => {
                     specificToolGeneratedOutput += `  ${name}: ${value}\n`;
                     count++;
                 });
                 if (count === 0) {
-                     specificToolGeneratedOutput += `  (No headers exposed by the browser for this cross-origin request)\n`;
+                     specificToolGeneratedOutput += `  (No headers directly exposed by the browser for this cross-origin request. This is common.)\n`;
                 }
-                specificToolGeneratedOutput += `\nNote: Browsers restrict access to many response headers for cross-origin requests due to CORS. The headers shown are those explicitly allowed by the server or safelisted by the browser.\n`;
+                specificToolGeneratedOutput += `\nNote: Browsers restrict access to many response headers for cross-origin requests due to CORS. The headers shown are those explicitly allowed by the server's 'Access-Control-Expose-Headers' or are considered 'CORS-safelisted response headers'. Full header extraction usually requires server-side tools or a CORS proxy.\n`;
             } catch (e: any) {
                 specificToolGeneratedOutput += `[ERROR] Could not fetch headers: ${e.message}\n`;
                 if (e.name === 'TypeError' && e.message.includes('Failed to fetch')) {
-                    specificToolGeneratedOutput += `  This is often due to CORS (Cross-Origin Resource Sharing) policy blocking the request.\n`;
-                    specificToolGeneratedOutput += `  Full header extraction usually requires server-side tools or a CORS proxy.\n`;
+                    specificToolGeneratedOutput += `  This is often due to CORS (Cross-Origin Resource Sharing) policy blocking the request from the browser.\n`;
+                    specificToolGeneratedOutput += `  The target server (${url}) likely does not allow requests from this origin or does not expose headers.\n`;
+                } else {
+                    specificToolGeneratedOutput += `  An unexpected error occurred during the fetch operation.\n`;
                 }
             }
         } else {
             specificToolGeneratedOutput += `[INFO] HTTP Header extraction not performed due to missing URL.\n`;
         }
-    } else if (selectedTool.id === 'tool_23') { // XSS Sanitizer
+    } else if (selectedTool.id === 'tool_23') { 
         const inputStr = data.input_str as string || '';
         specificToolGeneratedOutput += `Original String: "${inputStr}"\n\n`;
         if (inputStr) {
@@ -521,9 +522,37 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         if (target && ports.length > 0) {
             specificToolGeneratedOutput += `Scanning ${target} for ports: ${(ports as number[]).join(', ')}...\n`;
             specificToolGeneratedOutput += `[SIMULATION] Port scanning from a browser is not directly possible due to security restrictions.\n`;
-            (ports as number[]).forEach((port: number) => {
-                 specificToolGeneratedOutput += `  Port ${port}: ${Math.random() > 0.3 ? 'Open (Simulated)' : 'Closed/Filtered (Simulated)'}\n`;
-            });
+            specificToolGeneratedOutput += `Attempting to "connect" to common web ports on the target as a rough indicator (this is not a true port scan):\n`;
+            
+            const commonWebPorts = [80, 443];
+            const portsToTry = Array.from(new Set([...(ports as number[]).filter(p => commonWebPorts.includes(p)), ...commonWebPorts]));
+
+            for (const port of portsToTry) {
+                if ((ports as number[]).includes(port) || commonWebPorts.includes(port)) { // only simulate for requested or common web ports
+                    const protocol = port === 443 ? 'https' : 'http';
+                    const testUrl = `${protocol}://${target}:${port}`;
+                    try {
+                        // Using a very short timeout with fetch might give some indication, but it's not reliable for true port status.
+                        // A proper port scan needs raw socket access.
+                        await Promise.race([
+                            fetch(testUrl, { mode: 'no-cors', signal: AbortSignal.timeout(500) }), // no-cors won't give actual response but might complete if server responds quickly
+                            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 500))
+                        ]);
+                        // If fetch completes (even with opaque response for no-cors), we might *guess* it's open.
+                        // This is highly unreliable for non-HTTP ports or if server blocks no-cors quickly.
+                        specificToolGeneratedOutput += `  Port ${port}: Possibly Open (Simulated - HTTP/S check attempted)\n`;
+                    } catch (e: any) {
+                        if (e.message.includes('Timeout')) {
+                             specificToolGeneratedOutput += `  Port ${port}: Likely Closed/Filtered (Simulated - Timeout on HTTP/S check)\n`;
+                        } else {
+                             specificToolGeneratedOutput += `  Port ${port}: Likely Closed/Filtered (Simulated - Error on HTTP/S check: ${e.message})\n`;
+                        }
+                    }
+                } else if ((ports as number[]).includes(port)) { // For other requested ports, just simulate
+                     specificToolGeneratedOutput += `  Port ${port}: ${Math.random() > 0.5 ? 'Open (Simulated - Generic)' : 'Closed/Filtered (Simulated - Generic)'}\n`;
+                }
+            }
+             specificToolGeneratedOutput += "Note: 'Possibly Open' is a very rough guess based on HTTP/S reachability and not a reliable port status.\n";
         } else {
             specificToolGeneratedOutput += `[INFO] Port scan not fully performed due to missing target or ports.\n`;
         }
@@ -635,7 +664,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 w-full max-w-7xl mx-auto">
       <Card className="flex flex-col shadow-xl overflow-hidden">
         <CardHeader>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
@@ -658,7 +687,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
           </div>
         </CardHeader>
         <ScrollArea className="flex-grow">
-        <CardContent className="flex flex-col gap-4 pt-0"> {/* Removed flex-1 */}
+        <CardContent className="flex flex-col gap-4 pt-0"> 
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                 {basicParameters.map(renderParameter)}
@@ -691,7 +720,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Form>
 
           {output && (
-            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> {/* Removed flex-1 */}
+            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> 
               <Label htmlFor="toolOutput" className="text-sm font-medium">Output</Label>
               <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[300px] lg:max-h-[calc(100vh-600px)]">
                 <SyntaxHighlighter code={output} />
@@ -729,5 +758,6 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 }
 
     
+
 
 
