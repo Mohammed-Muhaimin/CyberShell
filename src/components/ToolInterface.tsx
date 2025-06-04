@@ -698,7 +698,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
   if (!selectedTool) {
     return (
-      <div className="flex flex-1 items-center justify-center p-4 md:p-6">
+      <div className="flex items-start justify-center p-4 md:p-6">
         <Card className="w-full max-w-md text-center shadow-xl">
           <CardHeader>
             <CardTitle className="font-headline text-2xl">Welcome to CyberShell</CardTitle>
@@ -719,7 +719,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6 w-full max-w-7xl mx-auto"> {/* Removed flex-1 here */}
+    <div className="flex flex-col gap-6 p-4 md:p-6 w-full max-w-7xl mx-auto">
       <Card className="flex flex-col shadow-xl overflow-hidden">
         <CardHeader>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
@@ -741,8 +741,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Button>
           </div>
         </CardHeader>
-        <ScrollArea className="flex-grow"> {/* Ensure ScrollArea itself can grow if Card becomes very tall */}
-        <CardContent className="flex flex-col gap-4 pt-0">  {/* Removed flex-1 from CardContent */}
+        <ScrollArea className="flex-grow"> 
+        <CardContent className="flex flex-col gap-4 pt-0">  
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                 {basicParameters.map(renderParameter)}
@@ -792,9 +792,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Form>
 
           {output && (
-            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> {/* Removed flex-1 */}
+            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> 
               <Label htmlFor="toolOutput" className="text-sm font-medium">Output</Label>
-              <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[300px] lg:max-h-[calc(100vh-650px)]"> {/* Adjusted max-h slightly */}
+              <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[300px] lg:max-h-[calc(100vh-650px)]"> 
                 <SyntaxHighlighter code={output} />
               </ScrollArea>
             </div>
@@ -828,3 +828,4 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     </div>
   );
 }
+
