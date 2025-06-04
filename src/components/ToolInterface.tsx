@@ -51,57 +51,44 @@ const buildZodSchema = (parameters: ToolParameter[]) => {
         break;
       case 'list_string':
       case 'list_number':
-        // The input is a string, transformed into an array.
-        // If required, the string input itself should be non-empty.
         let baseListSchema = z.string();
         if (param.required && param.defaultValue === undefined) {
-          // This makes the input string itself required
-          // The .min(1) on the array (later) will ensure the list isn't empty
         }
         fieldSchema = baseListSchema.transform(val => val.split(',').map(s => s.trim()).filter(s => s !== ''));
         if (param.type === 'list_number') {
           fieldSchema = fieldSchema.refine(arr => arr.every(s => !isNaN(Number(s))), {
             message: "All items in the list must be valid numbers.",
-          });
-          // Note: transform to actual numbers might be desired later, e.g., .transform(arr => arr.map(Number))
-          // For simulation, keeping as string array from split is fine.
+          }).transform(arr => arr.map(s => Number(s)));
         }
         break;
-      default: // string, text, file_path, url, ip_address, domain, etc.
+      default: 
         fieldSchema = z.string();
         if (param.validation?.minLength !== undefined) fieldSchema = fieldSchema.min(param.validation.minLength);
         if (param.validation?.maxLength !== undefined) fieldSchema = fieldSchema.max(param.validation.maxLength);
-        if (param.validation?.pattern !== undefined) fieldSchema = fieldSchema.regex(param.validation.pattern);
+        if (param.validation?.pattern !== undefined) fieldSchema = fieldSchema.regex(new RegExp(param.validation.pattern));
     }
 
     if (param.required) {
       if (param.type === 'boolean') {
-        // Booleans are inherently "provided" (true/false)
       } else if (param.type === 'choice' && param.defaultValue !== undefined) {
-        // Choices with defaults are fine
       } else if ( (param.type === 'list_string' || param.type === 'list_number') && param.defaultValue === undefined) {
-        // For required lists, ensure the resulting array is not empty.
-        // And the input string itself should be non-empty if there's no default.
-        // The input string requirement:
-        if (!schemaShape[param.name]) { // if not already set by specific logic for lists
+        if (!schemaShape[param.name]) { 
             const baseStringSchema = z.string().min(1, `${param.label} is required.`);
             if (param.type.startsWith('list_')) {
-                 fieldSchema = baseStringSchema.transform(val => val.split(',').map(s => s.trim()).filter(s => s !== '')).pipe(z.array(z.string()).min(1, `${param.label} requires at least one item.`));
+                 fieldSchema = baseStringSchema.transform(val => val.split(',').map(s => s.trim()).filter(s => s !== '')).pipe(z.array(param.type === 'list_number' ? z.number() : z.string()).min(1, `${param.label} requires at least one item.`));
             } else {
                  fieldSchema = baseStringSchema;
             }
-        } else { // fieldSchema was already z.string().transform(...)
-             fieldSchema = fieldSchema.pipe(z.array(z.string()).min(1, `${param.label} requires at least one item.`));
+        } else { 
+             fieldSchema = fieldSchema.pipe(z.array(param.type === 'list_number' ? z.number() : z.string()).min(1, `${param.label} requires at least one item.`));
         }
 
       } else if (param.defaultValue === undefined) {
-        // For other required types without a default, ensure they are non-empty.
-        // Check if minLength is already set to avoid conflict
-        if (!param.validation?.minLength) {
-          fieldSchema = (fieldSchema as z.ZodString).min(1, `${param.label} is required.`);
+        if (!param.validation?.minLength && fieldSchema instanceof z.ZodString) {
+          fieldSchema = fieldSchema.min(1, `${param.label} is required.`);
         }
       }
-    } else { // Optional fields
+    } else { 
       fieldSchema = fieldSchema.optional().nullable();
     }
     schemaShape[param.name] = fieldSchema;
@@ -121,14 +108,23 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
   
   const form = useForm<z.infer<typeof currentSchema>>({
     resolver: zodResolver(currentSchema),
-    defaultValues: {}, // Default values are set in useEffect
+    defaultValues: {}, 
   });
 
   useEffect(() => {
     if (selectedTool) {
       const defaultValues: FieldValues = {};
       selectedTool.parameters.forEach(param => {
-        defaultValues[param.name] = param.defaultValue ?? (param.type === 'boolean' ? false : (param.type === 'number' ? '' : ''));
+         if (param.type === 'boolean') {
+            defaultValues[param.name] = param.defaultValue ?? false;
+         } else if (param.type === 'number') {
+            defaultValues[param.name] = param.defaultValue ?? ''; // Keep as empty string for controlled input
+         } else if (param.type === 'list_string' || param.type === 'list_number') {
+            defaultValues[param.name] = Array.isArray(param.defaultValue) ? param.defaultValue.join(', ') : (param.defaultValue ?? '');
+         }
+         else {
+            defaultValues[param.name] = param.defaultValue ?? '';
+         }
       });
       form.reset(defaultValues);
       setOutput('');
@@ -144,7 +140,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     setOutput(''); 
 
     console.log(`Executing ${selectedTool.name} with parameters:`, data);
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    // Simulating network delay or processing time
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     let mockOutput = `[INFO] Executing ${selectedTool.name}...\n`;
     mockOutput += `[ARGS]\n`;
@@ -153,33 +151,17 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
       if (value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)) {
          mockOutput += `  ${paramDef?.label || key}: ${Array.isArray(value) ? value.join(', ') : String(value)}\n`;
       } else if (value === '' && paramDef?.type !== 'boolean') {
-         mockOutput += `  ${paramDef?.label || key}: (empty)\n`;
+         mockOutput += `  ${paramDef?.label || key}: (empty/default)\n`;
       } else if (paramDef?.type === 'boolean') {
          mockOutput += `  ${paramDef?.label || key}: ${String(value)}\n`;
       }
     }
-    mockOutput += `--------------------------------------------------\n`;
+    mockOutput += `--------------------------------------------------\n\n`;
     
     let specificToolGeneratedOutput = '';
-    if (selectedTool.id === 'tool_11') { // Port Scanner
-        const target = data.target as string || '';
-        const ports = data.ports as string[] || [];
-        specificToolGeneratedOutput += `Target: ${target || 'Not specified'}\n`;
-        specificToolGeneratedOutput += `Ports: ${ports.length > 0 ? ports.join(', ') : 'Not specified'}\n\n`;
-        if (target && ports.length > 0) {
-            specificToolGeneratedOutput += `Scanning ${target} for ports: ${ports.join(', ')}...\n`;
-            ports.forEach((port: string) => {
-                const portNum = parseInt(port.trim(), 10);
-                if (!isNaN(portNum)) {
-                    specificToolGeneratedOutput += `  Port ${portNum}: ${Math.random() > 0.3 ? 'Open' : 'Closed/Filtered'}\n`;
-                } else {
-                    specificToolGeneratedOutput += `  Port '${port}': Invalid port number format\n`;
-                }
-            });
-        } else {
-            specificToolGeneratedOutput += `[SIMULATION] Port scan not fully performed due to missing target or ports.\n`;
-        }
-    } else if (selectedTool.id === 'tool_1') { // Caesar Cipher
+
+    // --- Tool Specific Logic Start ---
+    if (selectedTool.id === 'tool_1') { // Caesar Cipher
         const text = data.text as string || '';
         const shift = data.shift as number; 
         const mode = data.mode as string || '';
@@ -190,15 +172,15 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         if (text && shift !== undefined && mode) {
             const alphabet = "abcdefghijklmnopqrstuvwxyz";
             let resultText = "";
-            const shiftVal = shift; 
+            const shiftVal = shift % 26;
 
             for (let char of text) {
                 const lowerChar = char.toLowerCase();
                 if (alphabet.includes(lowerChar)) {
                     let index = alphabet.indexOf(lowerChar);
                     if (mode === 'encrypt') {
-                        index = (index + shiftVal) % 26;
-                    } else { // decrypt
+                        index = (index + shiftVal + 26) % 26;
+                    } else { 
                         index = (index - shiftVal + 26) % 26;
                     }
                     resultText += char === lowerChar ? alphabet[index] : alphabet[index].toUpperCase();
@@ -233,13 +215,141 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[SIMULATION] Base64 operation not performed due to missing text or mode.\n`;
         }
-    } else {
+    } else if (selectedTool.id === 'tool_3') { // SHA-256 Hash Generator
+        const text = data.text as string || '';
+        specificToolGeneratedOutput += `Text to Hash: "${text || 'Not specified'}"\n\n`;
+        if (text) {
+            try {
+                const encoder = new TextEncoder();
+                const dataBuffer = encoder.encode(text);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', dataBuffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                specificToolGeneratedOutput += `SHA-256 Hash: ${hashHex}\n`;
+            } catch (e: any) {
+                specificToolGeneratedOutput += `[ERROR] SHA-256 hashing failed: ${e.message}\n`;
+            }
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] SHA-256 Hashing not performed due to missing text.\n`;
+        }
+    } else if (selectedTool.id === 'tool_4') { // Password Strength Checker (Simplified)
+        const password = data.password as string || '';
+        specificToolGeneratedOutput += `Password to Check: "${'*'.repeat(password.length)}"\n\n`;
+        if (password) {
+            let score = 0;
+            let feedback = [];
+            if (password.length >= 8) score++; else feedback.push("Too short (ideally 8+ chars).");
+            if (password.length >= 12) score++;
+            if (/[a-z]/.test(password)) score++; else feedback.push("Missing lowercase letter.");
+            if (/[A-Z]/.test(password)) score++; else feedback.push("Missing uppercase letter.");
+            if (/[0-9]/.test(password)) score++; else feedback.push("Missing number.");
+            if (/[^a-zA-Z0-9]/.test(password)) score++; else feedback.push("Missing special character.");
+            
+            let strength = "Very Weak";
+            if (score <= 2) strength = "Weak";
+            else if (score <= 4) strength = "Moderate";
+            else if (score <= 5) strength = "Strong";
+            else strength = "Very Strong";
+
+            specificToolGeneratedOutput += `Strength Score: ${score}/6\n`;
+            specificToolGeneratedOutput += `Assessed Strength: ${strength}\n`;
+            if (feedback.length > 0) {
+                specificToolGeneratedOutput += `Suggestions:\n${feedback.map(f => `  - ${f}`).join('\n')}\n`;
+            }
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] Password strength not checked due to missing password.\n`;
+        }
+    } else if (selectedTool.id === 'tool_6') { // XOR Cipher
+        const text = data.text as string || '';
+        const key = data.key as number; // Assuming key is parsed as number by Zod
+        const mode = data.mode as string || '';
+        specificToolGeneratedOutput += `Original Text: "${text || 'Not specified'}"\n`;
+        specificToolGeneratedOutput += `XOR Key: ${key ?? 'Not specified'}\n`;
+        specificToolGeneratedOutput += `Mode: ${mode || 'Not specified'}\n\n`;
+
+        if (text && key !== undefined && (key >=0 && key <=255) && mode) {
+            let resultText = "";
+            for (let i = 0; i < text.length; i++) {
+                resultText += String.fromCharCode(text.charCodeAt(i) ^ key);
+            }
+            specificToolGeneratedOutput += `Result of ${mode}ion: "${resultText}"\n`;
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] XOR cipher not performed due to missing/invalid parameters (Key must be 0-255).\n`;
+        }
+    } else if (selectedTool.id === 'tool_10') { // Random Password Generator
+        const length = data.length as number || 16;
+        const includeUppercase = data.include_uppercase as boolean;
+        const includeLowercase = data.include_lowercase as boolean;
+        const includeNumbers = data.include_numbers as boolean;
+        const includeSpecial = data.include_special as boolean;
+
+        specificToolGeneratedOutput += `Requested Length: ${length}\n`;
+        specificToolGeneratedOutput += `Include Uppercase: ${includeUppercase}\n`;
+        specificToolGeneratedOutput += `Include Lowercase: ${includeLowercase}\n`;
+        specificToolGeneratedOutput += `Include Numbers: ${includeNumbers}\n`;
+        specificToolGeneratedOutput += `Include Special: ${includeSpecial}\n\n`;
+
+        const lowerChars = "abcdefghijklmnopqrstuvwxyz";
+        const upperChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const numberChars = "0123456789";
+        const specialChars = "!@#$%^&*()_+-=[]{};':\",./<>?";
+        
+        let charPool = "";
+        if (includeLowercase) charPool += lowerChars;
+        if (includeUppercase) charPool += upperChars;
+        if (includeNumbers) charPool += numberChars;
+        if (includeSpecial) charPool += specialChars;
+
+        if (charPool === "") {
+            specificToolGeneratedOutput += `[ERROR] No character types selected. Cannot generate password.\n`;
+        } else if (length < 4 || length > 128) {
+            specificToolGeneratedOutput += `[ERROR] Password length must be between 4 and 128.\n`;
+        }
+        else {
+            let password = "";
+            for (let i = 0; i < length; i++) {
+                password += charPool.charAt(Math.floor(Math.random() * charPool.length));
+            }
+            specificToolGeneratedOutput += `Generated Password: ${password}\n`;
+        }
+    } else if (selectedTool.id === 'tool_23') { // XSS Sanitizer
+        const inputStr = data.input_str as string || '';
+        specificToolGeneratedOutput += `Original String: "${inputStr}"\n\n`;
+        if (inputStr) {
+            const sanitizedStr = inputStr
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+            specificToolGeneratedOutput += `Sanitized String: "${sanitizedStr}"\n`;
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] XSS Sanitization not performed due to empty input.\n`;
+        }
+    }
+    // --- End of new tool implementations ---
+    
+    else if (selectedTool.id === 'tool_11') { // Port Scanner - Simulation as before
+        const target = data.target as string || '';
+        const ports = data.ports as string[] || []; // Zod should coerce to number array
+        specificToolGeneratedOutput += `Target: ${target || 'Not specified'}\n`;
+        specificToolGeneratedOutput += `Ports: ${ports.length > 0 ? (ports as number[]).join(', ') : 'Not specified'}\n\n`;
+        if (target && ports.length > 0) {
+            specificToolGeneratedOutput += `Scanning ${target} for ports: ${(ports as number[]).join(', ')}...\n`;
+            (ports as number[]).forEach((port: number) => {
+                 specificToolGeneratedOutput += `  Port ${port}: ${Math.random() > 0.3 ? 'Open' : 'Closed/Filtered'} (Simulated)\n`;
+            });
+        } else {
+            specificToolGeneratedOutput += `[SIMULATION] Port scan not fully performed due to missing target or ports.\n`;
+        }
+    } else { // Generic fallback for other tools
         specificToolGeneratedOutput += `Simulated output for ${selectedTool.name}:\n`;
         specificToolGeneratedOutput += `This is a generic simulated result. Input parameters were processed (as shown in [ARGS] above).\n`;
-        specificToolGeneratedOutput += `For a real tool, detailed output reflecting its specific actions would appear here.\n`;
+        specificToolGeneratedOutput += `Actual logic for this tool is not yet implemented in the frontend or is browser-incompatible.\n`;
     }
+    // --- Tool Specific Logic End ---
     
-    mockOutput += `\n--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}\n--- TOOL OUTPUT END ---\n`;
+    mockOutput += `--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}\n--- TOOL OUTPUT END ---\n`;
     mockOutput += `\n--------------------------------------------------\n`;
     mockOutput += `[INFO] ${selectedTool.name} execution finished.`;
     
@@ -247,7 +357,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     setIsLoading(false);
     toast({
       title: `${selectedTool.name} Executed`,
-      description: "Tool simulation completed.",
+      description: "Tool processing completed.",
     });
   };
   
@@ -259,25 +369,28 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         key={param.name}
         render={({ field }) => (
           <FormItem className="mb-4">
-            <FormLabel htmlFor={param.name}>{param.label} {param.required && !param.defaultValue && <span className="text-destructive">*</span>}</FormLabel>
+            <FormLabel htmlFor={param.name}>{param.label} {param.required && (param.defaultValue === undefined || param.defaultValue === '') && <span className="text-destructive">*</span>}</FormLabel>
             {param.description && <FormDescription>{param.description}</FormDescription>}
             <FormControl>
               {(() => {
                 const commonProps = { ...field, id: param.name, placeholder: param.placeholder };
                 
-                if (param.type !== 'boolean' && typeof commonProps.value === 'undefined') {
+                if (param.type !== 'boolean' && typeof field.value === 'undefined') {
+                  // This case should be less frequent due to useEffect setting defaults to ''
                   commonProps.value = ''; 
                 }
                 if (param.type === 'boolean') {
-                  commonProps.checked = !!field.value; 
+                   commonProps.checked = !!field.value;
+                   // Remove value from commonProps for Switch as it uses checked
+                   delete commonProps.value;
                 }
 
 
                 switch (param.type) {
                   case 'text':
-                    return <Textarea {...commonProps} value={commonProps.value ?? ''} />;
+                    return <Textarea {...commonProps} value={field.value ?? ''} />;
                   case 'number':
-                    return <Input type="number" {...commonProps} value={commonProps.value ?? ''} />;
+                    return <Input type="number" {...commonProps} value={field.value ?? ''} />;
                   case 'boolean':
                     return (
                        <div className="flex items-center space-x-2 h-10">
@@ -302,10 +415,12 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                     );
                   case 'list_string':
                   case 'list_number':
+                     // The field.value from react-hook-form for transformed fields might already be an array
+                     // For display in Input, we join it back.
                      const displayValue = Array.isArray(field.value) ? field.value.join(', ') : (field.value ?? '');
                      return <Input type="text" {...commonProps} value={displayValue} onChange={e => field.onChange(e.target.value)} />;
                   default: 
-                    return <Input type="text" {...commonProps} value={commonProps.value ?? ''} />;
+                    return <Input type="text" {...commonProps} value={field.value ?? ''} />;
                 }
               })()}
             </FormControl>
@@ -335,7 +450,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     );
   }
   
-  const basicParameters = selectedTool.parameters.filter(p => p.required || p.defaultValue !== undefined && ['string', 'number', 'boolean', 'choice'].includes(p.type) && !p.name.includes('path') && !p.name.includes('file') && !p.name.includes('url') && !p.name.includes('target'));
+  const basicParameters = selectedTool.parameters.filter(p => p.required || p.defaultValue !== undefined && ['string', 'number', 'boolean', 'choice'].includes(p.type) && !p.name.includes('path') && !p.name.includes('file') && !p.name.includes('url') && !p.name.includes('target') && !p.name.includes('content'));
   const advancedParameters = selectedTool.parameters.filter(p => !basicParameters.includes(p));
 
 
@@ -369,9 +484,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 {basicParameters.map(renderParameter)}
 
                 {advancedParameters.length > 0 && (
-                  <Accordion type="single" collapsible className="w-full">
+                  <Accordion type="single" collapsible className="w-full" defaultValue={showAdvanced ? "advanced-options" : undefined}>
                     <AccordionItem value="advanced-options">
-                      <AccordionTrigger onClick={() => setShowAdvanced(!showAdvanced)} className="text-sm hover:no-underline">
+                      <AccordionTrigger onClick={() => setShowAdvanced(prev => !prev)} className="text-sm hover:no-underline">
                         <div className="flex items-center">
                            {showAdvanced ? <ChevronUp className="h-4 w-4 mr-2" /> : <ChevronDown className="h-4 w-4 mr-2" />}
                            Advanced Options
@@ -417,7 +532,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         </CardContent>
         </ScrollArea>
         <CardFooter className="text-xs text-muted-foreground mt-auto py-4">
-          Note: Tool execution is simulated for demonstration purposes. Ensure all required (*) fields are filled.
+          Note: Tool execution is a mix of functional JS and simulation. Some tools are browser-incompatible.
         </CardFooter>
       </Card>
 
@@ -433,3 +548,4 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
   );
 }
 
+    
