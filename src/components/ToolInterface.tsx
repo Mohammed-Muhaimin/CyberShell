@@ -141,8 +141,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
     console.log(`Executing ${selectedTool.name} with parameters:`, data);
     
-    await new Promise(resolve => setTimeout(resolve, 500));
-
+    // Common preamble for output
     let mockOutput = `[INFO] Executing ${selectedTool.name}...\n`;
     mockOutput += `[ARGS]\n`;
     for (const [key, value] of Object.entries(data)) {
@@ -159,6 +158,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     
     let specificToolGeneratedOutput = '';
 
+    // Tool-specific logic
     if (selectedTool.id === 'tool_1') { // Caesar Cipher
         const text = data.text as string || '';
         const shift = data.shift as number; 
@@ -359,7 +359,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 let processedChar = char; 
 
                 if (mapSource === "custom") {
-                    if (substitutionMap[char] !== undefined) {
+                    if (substitutionMap[char] !== undefined) { // Check original case first for custom maps
                         processedChar = substitutionMap[char];
                     } else if (substitutionMap[lowerChar] !== undefined) {
                         processedChar = substitutionMap[lowerChar];
@@ -367,7 +367,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                             processedChar = processedChar.toUpperCase();
                         }
                     }
-                } else { 
+                } else { // For random maps, they are always lowercase keys
                     if (substitutionMap[lowerChar] !== undefined) {
                         processedChar = substitutionMap[lowerChar];
                          if (originalCharIsUpperCase && processedChar.length === 1) {
@@ -412,18 +412,17 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         
         specificToolGeneratedOutput += `[SIMULATION] bcrypt is computationally intensive and typically a server-side operation.\n`;
         specificToolGeneratedOutput += `This is a simulated bcrypt-like hash format:\n`;
-        // Generate a plausible-looking fake salt (22 chars from Base64 alphabet)
         const pseudoSaltChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789./";
         let fakeSalt = "";
         for (let i = 0; i < 22; i++) {
             fakeSalt += pseudoSaltChars.charAt(Math.floor(Math.random() * pseudoSaltChars.length));
         }
-        // Generate a plausible-looking fake hash (31 chars from Base64 alphabet)
         let fakeHashPart = "";
          for (let i = 0; i < 31; i++) {
             fakeHashPart += pseudoSaltChars.charAt(Math.floor(Math.random() * pseudoSaltChars.length));
         }
         specificToolGeneratedOutput += `$2b$${String(rounds).padStart(2, '0')}$${fakeSalt}${fakeHashPart}\n`;
+        specificToolGeneratedOutput += `Note: This is for illustrative purposes only and not a real bcrypt hash.\n`;
 
     } else if (selectedTool.id === 'tool_10') { // Random Password Generator
         const length = data.length as number || 16;
@@ -467,12 +466,37 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             }
 
             password = (guaranteedChars + password);
-            // Shuffle the password to ensure guaranteed characters are not always at the beginning
             password = password.split('').sort(() => Math.random() - 0.5).join('');
-            // Ensure final password is exactly the requested length
             password = password.substring(0, length);
 
             specificToolGeneratedOutput += `Generated Password: ${password}\n`;
+        }
+    } else if (selectedTool.id === 'tool_12') { // HTTP Header Extractor
+        const url = data.url as string || '';
+        specificToolGeneratedOutput += `Target URL: ${url}\n\n`;
+        if (url) {
+            try {
+                const response = await fetch(url, { method: 'HEAD', mode: 'cors' }); // HEAD request to save bandwidth
+                specificToolGeneratedOutput += `Status: ${response.status} ${response.statusText}\n`;
+                specificToolGeneratedOutput += `Headers (limited by browser CORS policy):\n`;
+                let count = 0;
+                response.headers.forEach((value, name) => {
+                    specificToolGeneratedOutput += `  ${name}: ${value}\n`;
+                    count++;
+                });
+                if (count === 0) {
+                     specificToolGeneratedOutput += `  (No headers exposed by the browser for this cross-origin request)\n`;
+                }
+                specificToolGeneratedOutput += `\nNote: Browsers restrict access to many response headers for cross-origin requests due to CORS. The headers shown are those explicitly allowed by the server or safelisted by the browser.\n`;
+            } catch (e: any) {
+                specificToolGeneratedOutput += `[ERROR] Could not fetch headers: ${e.message}\n`;
+                if (e.name === 'TypeError' && e.message.includes('Failed to fetch')) {
+                    specificToolGeneratedOutput += `  This is often due to CORS (Cross-Origin Resource Sharing) policy blocking the request.\n`;
+                    specificToolGeneratedOutput += `  Full header extraction usually requires server-side tools or a CORS proxy.\n`;
+                }
+            }
+        } else {
+            specificToolGeneratedOutput += `[INFO] HTTP Header extraction not performed due to missing URL.\n`;
         }
     } else if (selectedTool.id === 'tool_23') { // XSS Sanitizer
         const inputStr = data.input_str as string || '';
@@ -496,8 +520,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         specificToolGeneratedOutput += `Ports: ${ports.length > 0 ? (ports as number[]).join(', ') : 'Not specified'}\n\n`;
         if (target && ports.length > 0) {
             specificToolGeneratedOutput += `Scanning ${target} for ports: ${(ports as number[]).join(', ')}...\n`;
+            specificToolGeneratedOutput += `[SIMULATION] Port scanning from a browser is not directly possible due to security restrictions.\n`;
             (ports as number[]).forEach((port: number) => {
-                 specificToolGeneratedOutput += `  Port ${port}: ${Math.random() > 0.3 ? 'Open' : 'Closed/Filtered'} (Simulated)\n`;
+                 specificToolGeneratedOutput += `  Port ${port}: ${Math.random() > 0.3 ? 'Open (Simulated)' : 'Closed/Filtered (Simulated)'}\n`;
             });
         } else {
             specificToolGeneratedOutput += `[INFO] Port scan not fully performed due to missing target or ports.\n`;
@@ -505,7 +530,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     } else { 
         specificToolGeneratedOutput += `Simulated output for ${selectedTool.name}:\n`;
         specificToolGeneratedOutput += `This is a generic simulated result. Input parameters were processed (as shown in [ARGS] above).\n`;
-        specificToolGeneratedOutput += `Actual logic for this tool is not yet implemented in the frontend or is browser-incompatible.\n`;
+        specificToolGeneratedOutput += `Actual browser-compatible logic for this tool is not yet implemented, or the tool's nature (e.g., file system access, raw network requests) makes it unsuitable for direct client-side execution.\n`;
     }
     
     mockOutput += `--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}\n--- TOOL OUTPUT END ---\n`;
@@ -633,7 +658,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
           </div>
         </CardHeader>
         <ScrollArea className="flex-grow">
-        <CardContent className="flex flex-col gap-4 pt-0"> 
+        <CardContent className="flex flex-col gap-4 pt-0"> {/* Removed flex-1 */}
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                 {basicParameters.map(renderParameter)}
@@ -666,7 +691,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Form>
 
           {output && (
-            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> 
+            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> {/* Removed flex-1 */}
               <Label htmlFor="toolOutput" className="text-sm font-medium">Output</Label>
               <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[300px] lg:max-h-[calc(100vh-600px)]">
                 <SyntaxHighlighter code={output} />
@@ -704,4 +729,5 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 }
 
     
+
 

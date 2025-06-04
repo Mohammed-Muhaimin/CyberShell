@@ -115,7 +115,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_8',
     name: 'Hash Password (hashlib)',
-    description: 'Hashes a password using SHA-256 or SHA-512 via the Web Crypto API.',
+    description: 'Hashes a password using SHA-256 or SHA-512 via the Web Crypto API. This provides a functional equivalent to Python\'s hashlib for these algorithms.',
     parameters: [
         { name: 'password', label: 'Password to Hash', type: 'string', required: true, placeholder: 'Enter password' },
         { name: 'algorithm', label: 'Algorithm', type: 'choice', options: [{value: 'sha256', label: 'SHA-256'}, {value: 'sha512', label: 'SHA-512'}], defaultValue: 'sha256', required: true }
@@ -124,7 +124,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_9',
     name: 'Salted Hash with bcrypt',
-    description: 'Simulates bcrypt password hashing. True bcrypt is computationally intensive and typically a server-side operation. This tool provides an illustrative output.',
+    description: 'Simulates bcrypt password hashing. True bcrypt is computationally intensive and typically a server-side operation. This tool provides an illustrative output format.',
     parameters: [
         { name: 'password', label: 'Password to Hash', type: 'string', required: true, placeholder: 'Enter password' },
         { name: 'rounds', label: 'Number of Rounds', type: 'number', defaultValue: 12, placeholder: 'e.g., 12', description: 'Higher is more secure but slower (simulation only).'}
@@ -154,7 +154,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_12',
     name: 'HTTP Header Extractor',
-    description: 'Extracts HTTP headers from a URL. (Browser simulation: Subject to CORS restrictions).',
+    description: 'Attempts to extract HTTP headers from a URL. Browser functionality is limited by CORS (Cross-Origin Resource Sharing) policies. Full header access often requires server-side solutions.',
     parameters: [
       { name: 'url', label: 'URL', type: 'url', required: true, placeholder: 'https://example.com' }
     ],
@@ -523,4 +523,5 @@ export const APP_NAME = "CyberShell";
     
 
     
+
 
