@@ -95,7 +95,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     if (selectedTool) {
       const defaultValues: FieldValues = {};
       selectedTool.parameters.forEach(param => {
-        defaultValues[param.name] = param.defaultValue ?? (param.type === 'boolean' ? false : param.type === 'number' ? undefined : '');
+        // Ensure all non-boolean fields without a defaultValue get an empty string
+        defaultValues[param.name] = param.defaultValue ?? (param.type === 'boolean' ? false : '');
       });
       form.reset(defaultValues);
       setOutput('');
@@ -168,27 +169,32 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             <FormControl>
               {(() => {
                 const commonProps = { ...field, id: param.name, placeholder: param.placeholder };
-                // Handle value conversion for controlled components
-                if (param.type === 'number' && commonProps.value === '') commonProps.value = undefined as any; // Allow empty input for numbers
-                if (param.type === 'boolean') commonProps.checked = field.value;
+                // Value for inputs should be a string, even for numbers, or boolean for Switch
+                if (param.type !== 'boolean' && typeof commonProps.value === 'undefined') {
+                  commonProps.value = ''; 
+                }
+                if (param.type === 'boolean') {
+                  commonProps.checked = !!field.value; // Ensure it's always a boolean
+                }
+
 
                 switch (param.type) {
                   case 'text':
-                    return <Textarea {...commonProps} rows={3} />;
+                    return <Textarea {...commonProps} value={commonProps.value ?? ''} />;
                   case 'number':
-                    return <Input type="number" {...commonProps} />;
+                    return <Input type="number" {...commonProps} value={commonProps.value ?? ''} />;
                   case 'boolean':
                     return (
                        <div className="flex items-center space-x-2 h-10">
-                        <Switch id={param.name} checked={field.value} onCheckedChange={field.onChange} />
+                        <Switch id={param.name} checked={commonProps.checked} onCheckedChange={field.onChange} />
                         <Label htmlFor={param.name} className="text-sm">
-                            {field.value ? "Enabled" : "Disabled"}
+                            {commonProps.checked ? "Enabled" : "Disabled"}
                         </Label>
                        </div>
                     );
                   case 'choice':
                     return (
-                      <Select onValueChange={field.onChange} defaultValue={field.value || param.defaultValue}>
+                      <Select onValueChange={field.onChange} value={field.value || param.defaultValue || ''} >
                         <SelectTrigger id={param.name}>
                           <SelectValue placeholder={param.placeholder || "Select an option"} />
                         </SelectTrigger>
@@ -201,9 +207,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                     );
                   case 'list_string':
                   case 'list_number':
-                     return <Input type="text" {...commonProps} value={Array.isArray(field.value) ? field.value.join(', ') : field.value} onChange={e => field.onChange(e.target.value)} />;
+                     return <Input type="text" {...commonProps} value={Array.isArray(field.value) ? field.value.join(', ') : (field.value ?? '')} onChange={e => field.onChange(e.target.value)} />;
                   default: // string, file_path, url, ip_address, domain, etc.
-                    return <Input type="text" {...commonProps} />;
+                    return <Input type="text" {...commonProps} value={commonProps.value ?? ''} />;
                 }
               })()}
             </FormControl>
