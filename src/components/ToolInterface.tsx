@@ -117,7 +117,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
       selectedTool.parameters.forEach(param => {
          if (param.type === 'boolean') {
             defaultValues[param.name] = param.defaultValue ?? false;
-         } else if ((param.type === 'number' || param.type === 'string' || param.type === 'text' || param.type === 'url' || param.type === 'ip_address' || param.type === 'domain' || param.type === 'subnet') && param.defaultValue === undefined) {
+         } else if ((param.type === 'number' || param.type === 'string' || param.type === 'text' || param.type === 'url' || param.type === 'ip_address' || param.type === 'domain' || param.type === 'subnet' || param.type === 'target_hash') && param.defaultValue === undefined) {
              defaultValues[param.name] = '';
          } else if (param.type === 'list_string' || param.type === 'list_number') {
             defaultValues[param.name] = Array.isArray(param.defaultValue) ? param.defaultValue.join(', ') : (param.defaultValue ?? '');
@@ -141,7 +141,6 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
     console.log(`Executing ${selectedTool.name} with parameters:`, data);
     
-    // Simulating network delay or processing time
     await new Promise(resolve => setTimeout(resolve, 500));
 
     let mockOutput = `[INFO] Executing ${selectedTool.name}...\n`;
@@ -160,7 +159,6 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     
     let specificToolGeneratedOutput = '';
 
-    // --- Tool Specific Logic Start ---
     if (selectedTool.id === 'tool_1') { // Caesar Cipher
         const text = data.text as string || '';
         const shift = data.shift as number; 
@@ -320,7 +318,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 if (pairs.length === 0 && customMapStr.length > 0) throw new Error("No valid key:value pairs found.");
                 for (const pair of pairs) {
                     const [key, value] = pair.split(':', 2).map(s => s.trim());
-                     if (key && value) { // Allow more flexible mapping
+                     if (key && value) {
                         substitutionMap[key] = value;
                     } else {
                         throw new Error(`Invalid pair: "${pair}". Each pair must be 'key:value'.`);
@@ -330,7 +328,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                     specificToolGeneratedOutput += `[INFO] Using provided custom substitution map.\n`;
                     mapSuccessfullyCreated = true;
                     mapSource = "custom";
-                } else if (customMapStr) { // customMapStr was not empty but resulted in empty map
+                } else if (customMapStr) { 
                     specificToolGeneratedOutput += `[ERROR] Custom map string "${customMapStr}" resulted in an empty map. Generating random map instead.\n`;
                 }
             } catch (e: any) {
@@ -345,7 +343,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                 substitutionMap[char] = shuffledAlphabet[index];
             });
             specificToolGeneratedOutput += `[INFO] Generated Random Substitution Map (lowercase alphabet only):\n`;
-            for(const key of alphabet){ // Iterate in alphabetical order for clarity
+            for(const key of alphabet){ 
                  specificToolGeneratedOutput += `  ${key} -> ${substitutionMap[key]}\n`;
             }
             mapSuccessfullyCreated = true;
@@ -358,19 +356,18 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             for (let char of inputText) {
                 const lowerChar = char.toLowerCase();
                 const originalCharIsUpperCase = char !== lowerChar;
-                let processedChar = char; // Default to original char
+                let processedChar = char; 
 
                 if (mapSource === "custom") {
-                    // For custom map, try direct char match first, then lowercase
                     if (substitutionMap[char] !== undefined) {
                         processedChar = substitutionMap[char];
                     } else if (substitutionMap[lowerChar] !== undefined) {
                         processedChar = substitutionMap[lowerChar];
-                        if (originalCharIsUpperCase && processedChar.length === 1) { // Preserve case if mapped char is single letter
+                        if (originalCharIsUpperCase && processedChar.length === 1) { 
                             processedChar = processedChar.toUpperCase();
                         }
                     }
-                } else { // Random map (always based on lowercase alphabet)
+                } else { 
                     if (substitutionMap[lowerChar] !== undefined) {
                         processedChar = substitutionMap[lowerChar];
                          if (originalCharIsUpperCase && processedChar.length === 1) {
@@ -386,7 +383,6 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else if (!mapSuccessfullyCreated) {
              specificToolGeneratedOutput += `[ERROR] Substitution cipher not performed due to map creation failure.\n`;
         }
-
     } else if (selectedTool.id === 'tool_10') { // Random Password Generator
         const length = data.length as number || 16;
         const includeUppercase = data.include_uppercase as boolean;
@@ -418,19 +414,16 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         }
         else {
             let password = "";
-            // Ensure at least one of each selected type if possible and sensible for short passwords
             let guaranteedChars = "";
             if (includeLowercase) guaranteedChars += lowerChars.charAt(Math.floor(Math.random() * lowerChars.length));
             if (includeUppercase) guaranteedChars += upperChars.charAt(Math.floor(Math.random() * upperChars.length));
             if (includeNumbers) guaranteedChars += numberChars.charAt(Math.floor(Math.random() * numberChars.length));
             if (includeSpecial) guaranteedChars += specialChars.charAt(Math.floor(Math.random() * specialChars.length));
             
-            // Fill the rest of the password length
             for (let i = guaranteedChars.length; i < length; i++) {
                 password += charPool.charAt(Math.floor(Math.random() * charPool.length));
             }
 
-            // Add guaranteed characters and shuffle
             password = (guaranteedChars + password).substring(0, length);
             password = password.split('').sort(() => Math.random() - 0.5).join('');
             
@@ -451,11 +444,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             specificToolGeneratedOutput += `[SIMULATION] XSS Sanitization not performed due to empty input.\n`;
         }
     }
-    // --- End of new tool implementations ---
-    
-    else if (selectedTool.id === 'tool_11') { // Port Scanner - Simulation as before
+    else if (selectedTool.id === 'tool_11') { 
         const target = data.target as string || '';
-        const ports = data.ports as string[] || []; // Zod should coerce to number array
+        const ports = data.ports as string[] || []; 
         specificToolGeneratedOutput += `Target: ${target || 'Not specified'}\n`;
         specificToolGeneratedOutput += `Ports: ${ports.length > 0 ? (ports as number[]).join(', ') : 'Not specified'}\n\n`;
         if (target && ports.length > 0) {
@@ -466,12 +457,11 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[SIMULATION] Port scan not fully performed due to missing target or ports.\n`;
         }
-    } else { // Generic fallback for other tools
+    } else { 
         specificToolGeneratedOutput += `Simulated output for ${selectedTool.name}:\n`;
         specificToolGeneratedOutput += `This is a generic simulated result. Input parameters were processed (as shown in [ARGS] above).\n`;
         specificToolGeneratedOutput += `Actual logic for this tool is not yet implemented in the frontend or is browser-incompatible.\n`;
     }
-    // --- Tool Specific Logic End ---
     
     mockOutput += `--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}\n--- TOOL OUTPUT END ---\n`;
     mockOutput += `\n--------------------------------------------------\n`;
@@ -598,7 +588,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
           </div>
         </CardHeader>
         <ScrollArea className="flex-grow">
-        <CardContent className="flex-1 flex flex-col gap-4 pt-0">
+        <CardContent className="flex flex-col gap-4 pt-0">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                 {basicParameters.map(renderParameter)}
@@ -631,7 +621,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Form>
 
           {output && (
-            <div className="space-y-1 flex-1 flex flex-col overflow-hidden min-h-[200px] mt-6">
+            <div className="space-y-1 flex flex-col overflow-hidden min-h-[200px] mt-6">
               <Label htmlFor="toolOutput" className="text-sm font-medium">Output</Label>
               <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[400px] lg:max-h-[calc(100vh-550px)]">
                 <SyntaxHighlighter code={output} />
@@ -667,7 +657,5 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     </div>
   );
 }
-
-    
 
     
