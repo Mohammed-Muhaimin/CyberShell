@@ -2,9 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
+/* body {
   font-family: Arial, Helvetica, sans-serif;
-}
+} Removed to allow Tailwind's font-body to take precedence */
 
 @layer base {
   :root {
