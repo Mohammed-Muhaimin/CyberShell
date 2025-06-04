@@ -36,7 +36,7 @@ export interface ToolParameter {
     maxLength?: number;
     min?: number;
     max?: number;
-    pattern?: RegExp;
+    pattern?: RegExp; // Changed from string to RegExp
   };
 }
 
@@ -86,7 +86,7 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_5',
     name: 'File Integrity Verifier',
-    description: 'Verifies content integrity by comparing its SHA-256 hash (calculated client-side via Web Crypto API) with a known hash.',
+    description: 'Verifies content integrity by comparing its SHA-256 hash (calculated client-side via Web Crypto API) with a known hash. Paste content directly.',
     parameters: [
       { name: 'file_content', label: 'Content to Verify', type: 'text', required: true, description: 'Paste the content here to calculate its hash.', placeholder: 'Paste file content or any text...' },
       { name: 'known_hash', label: 'Known SHA-256 Hash', type: 'target_hash', required: true, description: 'Expected SHA-256 hash.', placeholder: 'e.g., a1b2c3...' }
@@ -386,9 +386,10 @@ export const CYBERSECURITY_TOOLS: Tool[] = [
   {
     id: 'tool_40',
     name: 'Image Metadata Extractor',
-    description: 'Extracts metadata from an image file. (Browser: Requires user to upload image; JS libraries can extract some EXIF).',
+    description: 'Extracts EXIF metadata from an uploaded image file using client-side JavaScript.',
     parameters: [
-      { name: 'image_path', label: 'Image File (simulation)', type: 'file_path', required: true, placeholder: 'image.jpg (upload would be needed)' }
+      // Parameters removed as file input will be handled specially.
+      // Add a placeholder or instructions if needed.
     ],
   },
   {
@@ -523,5 +524,6 @@ export const APP_NAME = "CyberShell";
     
 
     
+
 
 

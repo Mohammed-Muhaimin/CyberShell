@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useForm, Controller, SubmitHandler, FieldValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Terminal, Play, Sparkles, Loader2, Info, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { Terminal, Play, Sparkles, Loader2, Info, FileText, ChevronDown, ChevronUp, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -20,6 +20,7 @@ import type { Tool, ToolParameter, ToolParameterChoiceOption } from '@/lib/const
 import { useToast } from '@/hooks/use-toast';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import EXIF from 'exif-js';
 
 interface ToolInterfaceProps {
   selectedTool: Tool | null;
@@ -65,7 +66,7 @@ const buildZodSchema = (parameters: ToolParameter[]) => {
         fieldSchema = z.string();
         if (param.validation?.minLength !== undefined) fieldSchema = fieldSchema.min(param.validation.minLength);
         if (param.validation?.maxLength !== undefined) fieldSchema = fieldSchema.max(param.validation.maxLength);
-        if (param.validation?.pattern !== undefined) fieldSchema = fieldSchema.regex(new RegExp(param.validation.pattern));
+        if (param.validation?.pattern !== undefined) fieldSchema = fieldSchema.regex(param.validation.pattern);
     }
 
     if (param.required) {
@@ -102,6 +103,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isAdvisorModalOpen, setIsAdvisorModalOpen] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const { toast } = useToast();
 
   const currentSchema = selectedTool ? buildZodSchema(selectedTool.parameters) : z.object({});
@@ -130,6 +132,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
       setOutput('');
       setIsLoading(false);
       setShowAdvanced(false);
+      setImageFile(null); // Reset image file when tool changes
     }
   }, [selectedTool, form]);
 
@@ -142,15 +145,17 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     console.log(`Executing ${selectedTool.name} with parameters:`, data);
     
     let mockOutput = `[INFO] Executing ${selectedTool.name}...\n`;
-    mockOutput += `[ARGS]\n`;
-    for (const [key, value] of Object.entries(data)) {
-      const paramDef = selectedTool.parameters.find(p => p.name === key);
-      if (value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)) {
-         mockOutput += `  ${paramDef?.label || key}: ${Array.isArray(value) ? value.join(', ') : String(value)}\n`;
-      } else if (value === '' && paramDef?.type !== 'boolean') {
-         mockOutput += `  ${paramDef?.label || key}: (empty/default)\n`;
-      } else if (paramDef?.type === 'boolean') {
-         mockOutput += `  ${paramDef?.label || key}: ${String(value)}\n`;
+    if (selectedTool.id !== 'tool_40') { // Don't log params for image extractor as it has no form params
+      mockOutput += `[ARGS]\n`;
+      for (const [key, value] of Object.entries(data)) {
+        const paramDef = selectedTool.parameters.find(p => p.name === key);
+        if (value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)) {
+           mockOutput += `  ${paramDef?.label || key}: ${Array.isArray(value) ? value.join(', ') : String(value)}\n`;
+        } else if (value === '' && paramDef?.type !== 'boolean') {
+           mockOutput += `  ${paramDef?.label || key}: (empty/default)\n`;
+        } else if (paramDef?.type === 'boolean') {
+           mockOutput += `  ${paramDef?.label || key}: ${String(value)}\n`;
+        }
       }
     }
     mockOutput += `--------------------------------------------------\n\n`;
@@ -464,8 +469,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             }
 
             password = (guaranteedChars + password);
-            password = password.split('').sort(() => Math.random() - 0.5).join('');
-            password = password.substring(0, length);
+            password = password.split('').sort(() => Math.random() - 0.5).join(''); // Shuffle
+            password = password.substring(0, length); // Ensure exact length
 
             specificToolGeneratedOutput += `Generated Password: ${password}\n`;
         }
@@ -532,14 +537,10 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                     const protocol = port === 443 ? 'https' : 'http';
                     const testUrl = `${protocol}://${target}:${port}`;
                     try {
-                        // Using a very short timeout with fetch might give some indication, but it's not reliable for true port status.
-                        // A proper port scan needs raw socket access.
                         await Promise.race([
-                            fetch(testUrl, { mode: 'no-cors', signal: AbortSignal.timeout(500) }), // no-cors won't give actual response but might complete if server responds quickly
+                            fetch(testUrl, { mode: 'no-cors', signal: AbortSignal.timeout(500) }), 
                             new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 500))
                         ]);
-                        // If fetch completes (even with opaque response for no-cors), we might *guess* it's open.
-                        // This is highly unreliable for non-HTTP ports or if server blocks no-cors quickly.
                         specificToolGeneratedOutput += `  Port ${port}: Possibly Open (Simulated - HTTP/S check attempted)\n`;
                     } catch (e: any) {
                         if (e.message.includes('Timeout')) {
@@ -548,7 +549,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                              specificToolGeneratedOutput += `  Port ${port}: Likely Closed/Filtered (Simulated - Error on HTTP/S check: ${e.message})\n`;
                         }
                     }
-                } else if ((ports as number[]).includes(port)) { // For other requested ports, just simulate
+                } else if ((ports as number[]).includes(port)) { 
                      specificToolGeneratedOutput += `  Port ${port}: ${Math.random() > 0.5 ? 'Open (Simulated - Generic)' : 'Closed/Filtered (Simulated - Generic)'}\n`;
                 }
             }
@@ -556,17 +557,71 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         } else {
             specificToolGeneratedOutput += `[INFO] Port scan not fully performed due to missing target or ports.\n`;
         }
-    } else { 
+    } else if (selectedTool.id === 'tool_40') {
+        specificToolGeneratedOutput += `Attempting to extract metadata from uploaded image...\n\n`;
+        if (imageFile) {
+            specificToolGeneratedOutput += `File: ${imageFile.name}\n`;
+            specificToolGeneratedOutput += `Type: ${imageFile.type}\n`;
+            specificToolGeneratedOutput += `Size: ${imageFile.size} bytes\n\n`;
+
+            setOutput(mockOutput + `--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}Processing EXIF data...\n--- TOOL OUTPUT END ---\n`);
+
+            EXIF.getData(imageFile, function(this: any) {
+                const allTags = EXIF.getAllTags(this);
+                let extractedMetaOutput = "EXIF Metadata:\n";
+                if (Object.keys(allTags).length === 0) {
+                    extractedMetaOutput += "  No EXIF data found or image type not supported by exif-js for full metadata.\n";
+                     extractedMetaOutput += "  (Ensure you are uploading a JPEG image with EXIF data for best results).\n";
+                } else {
+                    for (const tag in allTags) {
+                        if (tag.toLowerCase() === 'jpegthumbnail' || tag.toLowerCase() === 'tiffthumbnail' || tag === 'MakerNote' || tag === 'UserComment') {
+                            continue;
+                        }
+                        let value = allTags[tag];
+                        if (typeof value === 'object') {
+                            if (value.numerator && value.denominator) {
+                                value = `${value.numerator}/${value.denominator}`;
+                            } else if (value instanceof Date) {
+                                value = value.toISOString();
+                            } else if (value.length && typeof value[0] === 'number' && value.length > 30) { // Likely an array of bytes
+                                value = `[Byte array, length: ${value.length}]`;
+                            }
+                             else {
+                                try {
+                                   value = JSON.stringify(value);
+                                   if (value.length > 100) value = value.substring(0, 100) + "...";
+                                } catch (e) {
+                                    value = "[Unserializable Object]";
+                                }
+                            }
+                        } else if (typeof value === 'string' && value.length > 150) {
+                             value = value.substring(0, 150) + "...";
+                        }
+
+                        extractedMetaOutput += `  ${tag}: ${String(value)}\n`;
+                    }
+                }
+                const finalOutput = mockOutput + `--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}${extractedMetaOutput}\n--- TOOL OUTPUT END ---\n` + `\n--------------------------------------------------\n[INFO] ${selectedTool.name} execution finished.`;
+                setOutput(finalOutput);
+                setIsLoading(false);
+                toast({
+                  title: `${selectedTool.name} Executed`,
+                  description: "Image metadata extraction completed.",
+                });
+            });
+            return; // EXIF.getData is async, so return early
+        } else {
+            specificToolGeneratedOutput += `[ERROR] No image file uploaded. Please select an image.\n`;
+        }
+    }
+    else { 
         specificToolGeneratedOutput += `Simulated output for ${selectedTool.name}:\n`;
         specificToolGeneratedOutput += `This is a generic simulated result. Input parameters were processed (as shown in [ARGS] above).\n`;
         specificToolGeneratedOutput += `Actual browser-compatible logic for this tool is not yet implemented, or the tool's nature (e.g., file system access, raw network requests) makes it unsuitable for direct client-side execution.\n`;
     }
     
-    mockOutput += `--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}\n--- TOOL OUTPUT END ---\n`;
-    mockOutput += `\n--------------------------------------------------\n`;
-    mockOutput += `[INFO] ${selectedTool.name} execution finished.`;
-    
-    setOutput(mockOutput);
+    const finalFullOutput = mockOutput + `--- TOOL OUTPUT START ---\n${specificToolGeneratedOutput}\n--- TOOL OUTPUT END ---\n` + `\n--------------------------------------------------\n[INFO] ${selectedTool.name} execution finished.`;
+    setOutput(finalFullOutput);
     setIsLoading(false);
     toast({
       title: `${selectedTool.name} Executed`,
@@ -664,7 +719,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 w-full max-w-7xl mx-auto">
+    <div className="flex flex-col gap-6 p-4 md:p-6 w-full max-w-7xl mx-auto"> {/* Removed flex-1 here */}
       <Card className="flex flex-col shadow-xl overflow-hidden">
         <CardHeader>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
@@ -686,8 +741,8 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Button>
           </div>
         </CardHeader>
-        <ScrollArea className="flex-grow">
-        <CardContent className="flex flex-col gap-4 pt-0"> 
+        <ScrollArea className="flex-grow"> {/* Ensure ScrollArea itself can grow if Card becomes very tall */}
+        <CardContent className="flex flex-col gap-4 pt-0">  {/* Removed flex-1 from CardContent */}
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                 {basicParameters.map(renderParameter)}
@@ -708,7 +763,24 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
                   </Accordion>
                 )}
                 
-                <Button type="submit" disabled={isLoading} className="w-full sm:w-auto bg-primary hover:bg-primary/90 self-start">
+                {selectedTool.id === 'tool_40' && (
+                  <div className="mt-4 pt-4 border-t">
+                    <Label htmlFor="imageUpload" className="flex items-center mb-2">
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload Image for Metadata Extraction
+                    </Label>
+                    <Input
+                      id="imageUpload"
+                      type="file"
+                      accept="image/jpeg,image/png,image/tiff" // exif-js primarily supports JPEG
+                      onChange={(e) => setImageFile(e.target.files ? e.target.files[0] : null)}
+                      className="mt-1 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                    />
+                    {imageFile && <p className="text-sm text-muted-foreground mt-2">Selected: {imageFile.name} ({ (imageFile.size / 1024).toFixed(2) } KB)</p>}
+                  </div>
+                )}
+
+                <Button type="submit" disabled={isLoading} className="w-full sm:w-auto bg-primary hover:bg-primary/90 self-start mt-4">
                   {isLoading ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : (
@@ -720,9 +792,9 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
             </Form>
 
           {output && (
-            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> 
+            <div className="space-y-1 flex flex-col overflow-hidden min-h-[150px] mt-6"> {/* Removed flex-1 */}
               <Label htmlFor="toolOutput" className="text-sm font-medium">Output</Label>
-              <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[300px] lg:max-h-[calc(100vh-600px)]">
+              <ScrollArea className="flex-grow rounded-md border bg-muted/50 max-h-[300px] lg:max-h-[calc(100vh-650px)]"> {/* Adjusted max-h slightly */}
                 <SyntaxHighlighter code={output} />
               </ScrollArea>
             </div>
@@ -745,7 +817,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
         </CardFooter>
       </Card>
 
-      {isAdvisorModalOpen && (
+      {isAdvisorModalOpen && selectedTool && (
         <AiAdvisorModal
           isOpen={isAdvisorModalOpen}
           onClose={() => setIsAdvisorModalOpen(false)}
@@ -756,8 +828,3 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     </div>
   );
 }
-
-    
-
-
-
