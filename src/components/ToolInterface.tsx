@@ -698,7 +698,7 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
 
   if (!selectedTool) {
     return (
-      <div className="flex items-start justify-center p-4 md:p-6">
+      <div className="flex flex-col items-center p-4 md:p-6 w-full max-w-7xl mx-auto">
         <Card className="w-full max-w-md text-center shadow-xl">
           <CardHeader>
             <CardTitle className="font-headline text-2xl">Welcome to CyberShell</CardTitle>
@@ -828,4 +828,5 @@ export function ToolInterface({ selectedTool }: ToolInterfaceProps) {
     </div>
   );
 }
+
 
