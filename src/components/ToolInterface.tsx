@@ -251,6 +251,26 @@ export function ToolInterface({
           </p>
         </div>
 
+        {/* BYOK AI Advisor Notice */}
+        <div className="rounded-xl border border-border bg-neutral-950 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-sm font-bold text-white">
+              AI Security Advisor (Gemini 3.8 Flash)
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Bring your own free Gemini API key to analyze any tool output. Keys are stored only in your browser.
+            </p>
+          </div>
+          <a
+            href="https://aistudio.google.com/apikey"
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 inline-flex items-center justify-center rounded-full border border-border px-4 py-2 text-xs font-bold text-white hover:bg-white hover:text-black transition-colors"
+          >
+            Get Free API Key
+          </a>
+        </div>
+
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />

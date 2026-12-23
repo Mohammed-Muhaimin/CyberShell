@@ -1,62 +1,109 @@
 'use server';
 
-/**
- * @fileOverview An AI Security Advisor tool that analyzes the output of a cybersecurity tool and recommends next steps using chain-of-thought reasoning.
- *
- * - aiSecurityAdvisor - A function that handles the security analysis and recommendation process.
- * - AiSecurityAdvisorInput - The input type for the aiSecurityAdvisor function.
- * - AiSecurityAdvisorOutput - The return type for the aiSecurityAdvisor function.
- */
-
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-
-const AiSecurityAdvisorInputSchema = z.object({
-  toolOutput: z.string().describe('The output from a cybersecurity tool.'),
-  toolName: z.string().describe('The name of the cybersecurity tool that generated the output.'),
-  systemDescription: z.string().optional().describe('A description of the system being secured.'),
-});
-export type AiSecurityAdvisorInput = z.infer<typeof AiSecurityAdvisorInputSchema>;
-
-const AiSecurityAdvisorOutputSchema = z.object({
-  analysis: z.string().describe('An analysis of the cybersecurity tool output.'),
-  recommendations: z.string().describe('Recommended next steps based on the analysis.'),
-  chainOfThought: z.string().describe('The chain of thought reasoning used to arrive at the recommendations.'),
-});
-export type AiSecurityAdvisorOutput = z.infer<typeof AiSecurityAdvisorOutputSchema>;
-
-export async function aiSecurityAdvisor(input: AiSecurityAdvisorInput): Promise<AiSecurityAdvisorOutput> {
-  return aiSecurityAdvisorFlow(input);
+export interface AiSecurityAdvisorInput {
+  toolOutput: string;
+  toolName: string;
+  systemDescription?: string;
+  apiKey?: string;
 }
 
-const prompt = ai.definePrompt({
-  name: 'aiSecurityAdvisorPrompt',
-  input: {schema: AiSecurityAdvisorInputSchema},
-  output: {schema: AiSecurityAdvisorOutputSchema},
-  prompt: `You are an AI Security Advisor, skilled in analyzing the output of cybersecurity tools and recommending next steps using chain-of-thought reasoning.
+export interface AiSecurityAdvisorOutput {
+  analysis: string;
+  recommendations: string;
+  chainOfThought: string;
+}
 
-  Analyze the output from the cybersecurity tool and provide an analysis, recommendations, and the chain of thought reasoning used to arrive at the recommendations.
+const GEMINI_MODEL = 'gemini-3.8-flash';
 
-  Tool Name: {{{toolName}}}
-  Tool Output: {{{toolOutput}}}
-  System Description: {{{systemDescription}}}
+export async function aiSecurityAdvisor(
+  input: AiSecurityAdvisorInput
+): Promise<AiSecurityAdvisorOutput> {
+  const apiKey =
+    (input.apiKey || '').trim() ||
+    process.env.GOOGLE_GENAI_API_KEY ||
+    process.env.GEMINI_API_KEY ||
+    '';
 
-  Respond in the following format:
-
-  Analysis: [Analysis of the tool output]
-  Recommendations: [Recommended next steps based on the analysis]
-  Chain of Thought: [The chain of thought reasoning used to arrive at the recommendations]
-  `,
-});
-
-const aiSecurityAdvisorFlow = ai.defineFlow(
-  {
-    name: 'aiSecurityAdvisorFlow',
-    inputSchema: AiSecurityAdvisorInputSchema,
-    outputSchema: AiSecurityAdvisorOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+  if (!apiKey) {
+    throw new Error(
+      'Missing Gemini API key. Enter your free API key from Google AI Studio in the field above.'
+    );
   }
-);
+
+  const prompt = [
+    'You are an AI Security Advisor skilled in analyzing cybersecurity tool outputs and recommending concrete next steps.',
+    `Tool Name: ${input.toolName}`,
+    `Tool Output:\n${input.toolOutput}`,
+    input.systemDescription?.trim()
+      ? `System Description: ${input.systemDescription.trim()}`
+      : 'System Description: Not provided',
+    'Return a concise JSON object with three string fields: "analysis", "recommendations", and "chainOfThought". Do not include markdown code fences.',
+  ].join('\n\n');
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: prompt }],
+        },
+      ],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            analysis: {
+              type: 'STRING',
+              description: 'Analysis of the cybersecurity tool output.',
+            },
+            recommendations: {
+              type: 'STRING',
+              description: 'Recommended next steps based on the analysis.',
+            },
+            chainOfThought: {
+              type: 'STRING',
+              description: 'Step-by-step reasoning used to arrive at the recommendations.',
+            },
+          },
+          required: ['analysis', 'recommendations', 'chainOfThought'],
+        },
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    let message = `Gemini API error (${response.status})`;
+    try {
+      const errJson = await response.json();
+      if (errJson?.error?.message) {
+        message = errJson.error.message;
+      }
+    } catch {
+      // keep default message
+    }
+    throw new Error(message);
+  }
+
+  const json = await response.json();
+  const rawText: string =
+    json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+  if (!rawText) {
+    throw new Error('Gemini returned an empty response.');
+  }
+
+  const parsed = JSON.parse(rawText);
+  return {
+    analysis: String(parsed.analysis || ''),
+    recommendations: String(parsed.recommendations || ''),
+    chainOfThought: String(parsed.chainOfThought || ''),
+  };
+}

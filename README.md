@@ -9,7 +9,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/TAILWIND_CSS-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Python](https://img.shields.io/badge/PYTHON-3.8+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 
-[![Google Gemini](https://img.shields.io/badge/GOOGLE_GEMINI-2.0_FLASH-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Google Gemini](https://img.shields.io/badge/GOOGLE_GEMINI-3.8_FLASH-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
 [![Vercel](https://img.shields.io/badge/DEPLOY-VERCEL-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
 [![License](https://img.shields.io/badge/LICENSE-MIT-6E5494?style=for-the-badge)](#license)
 
@@ -44,8 +44,9 @@ Of the 55 modules, **50 execute live** in the deployed web application (36 direc
 - Direct file upload support for integrity verification, hash comparison, wordlist cracking, executable magic-byte scanning, printable string extraction, log analysis, credential detection, EXIF extraction, and image steganography.
 - Downloadable outputs for AES-256-GCM encrypted files and LSB-encoded lossless PNG images, plus one-click copy for all text and JSON results.
 
-### 4. AI Security Advisor
-- Integrated Genkit flow powered by Google Gemini (`googleai/gemini-2.0-flash`) that analyzes any tool output alongside optional system context.
+### 4. AI Security Advisor (Bring Your Own Key)
+- Powered by Google Gemini (`gemini-3.8-flash`, free tier) to analyze any tool output alongside optional system context.
+- Users paste their own free Gemini API key directly in the advisor modal (stored locally in browser `localStorage`), or deployers can optionally configure a default `GOOGLE_GENAI_API_KEY` on the server.
 - Returns structured analysis, prioritized remediation recommendations, and step-by-step reasoning.
 
 ---
@@ -178,7 +179,7 @@ CyberShell is ready for zero-config deployment on **Vercel**:
 - **Forms & Validation:** React Hook Form, Zod
 - **Security & Media (Client):** Web Crypto API, `bcryptjs`, `exif-js`, HTML5 Canvas
 - **Networking (Server):** Node.js `net`, `tls`, `dns/promises`, `fetch`
-- **AI:** Firebase Genkit, Google Gemini 2.0 Flash
+- **AI:** Google Gemini 3.8 Flash API (Bring Your Own Key)
 - **CLI Companion:** Python 3.8+
 
 ---
