@@ -29,6 +29,18 @@ export default function DashboardPage() {
             onSelectCategory={setActiveCategory}
           />
         </main>
+        <footer className="border-t border-border bg-black px-4 py-5 text-center text-xs text-muted-foreground">
+          Built by{' '}
+          <a
+            href="https://mohammedmuhaimin.com"
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-white underline underline-offset-4 hover:opacity-80 transition-opacity"
+          >
+            Mohammed Muhaimin
+          </a>{' '}
+          in 2 days for a 3rd semester Intro to Cybersecurity project.
+        </footer>
       </SidebarInset>
     </>
   );
