@@ -609,7 +609,7 @@ export async function POST(req: NextRequest) {
       // 55. Software Update Checker (checks npm registry for CyberShell core dependencies)
       case 'tool_55': {
         const packages: Array<{ name: string; current: string }> = [
-          { name: 'next', current: '15.2.3' },
+          { name: 'next', current: '15.5.31' },
           { name: 'react', current: '18.3.1' },
           { name: 'tailwindcss', current: '3.4.1' },
           { name: 'typescript', current: '5.0.0' },
