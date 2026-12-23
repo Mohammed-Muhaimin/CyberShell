@@ -1,11 +1,11 @@
 interface SyntaxHighlighterProps {
   code: string;
-  language?: string; // language is not used for now, but good for future extension
+  language?: string;
 }
 
 export function SyntaxHighlighter({ code }: SyntaxHighlighterProps) {
   return (
-    <pre className="font-code rounded-md bg-muted p-4 text-sm text-muted-foreground overflow-auto max-h-96">
+    <pre className="font-body p-4 text-sm leading-relaxed text-foreground whitespace-pre-wrap break-words overflow-auto max-h-[420px]">
       <code>{code}</code>
     </pre>
   );

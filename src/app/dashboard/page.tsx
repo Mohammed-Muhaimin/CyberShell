@@ -3,17 +3,33 @@
 import { useState } from 'react';
 import { SidebarNav } from '@/components/SidebarNav';
 import { ToolInterface } from '@/components/ToolInterface';
-import type { Tool } from '@/lib/constants';
+import { Header } from '@/components/Header';
+import { SidebarInset } from '@/components/ui/sidebar';
+import type { Tool, ToolCategory } from '@/lib/constants';
 
 export default function DashboardPage() {
   const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
+  const [activeCategory, setActiveCategory] = useState<ToolCategory | 'All'>('All');
 
   return (
     <>
       <SidebarNav selectedTool={selectedTool} setSelectedTool={setSelectedTool} />
-      <main className="flex flex-1 flex-col">
-        <ToolInterface selectedTool={selectedTool} />
-      </main>
+      <SidebarInset className="flex flex-col min-h-svh min-w-0 bg-black">
+        <Header
+          onHome={() => setSelectedTool(null)}
+          activeCategory={activeCategory}
+          onSelectCategory={setActiveCategory}
+          hasSelectedTool={Boolean(selectedTool)}
+        />
+        <main className="flex-1 bg-black">
+          <ToolInterface
+            selectedTool={selectedTool}
+            onSelectTool={setSelectedTool}
+            activeCategory={activeCategory}
+            onSelectCategory={setActiveCategory}
+          />
+        </main>
+      </SidebarInset>
     </>
   );
 }
